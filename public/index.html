@@ -217,10 +217,11 @@
   }
   .search-wrap {
     position: relative;
-    width: 210px;
-    min-width: 150px;
-    flex-shrink: 1;
+    flex: 1 1 140px;
+    min-width: 118px;
+    max-width: 210px;
   }
+  #addFilterBtn { flex-shrink: 0; }
   .search-wrap svg.search-ic {
     position: absolute;
     left: 8px;
@@ -314,11 +315,11 @@
     background: var(--bg-canvas);
   }
   table.rec-table {
-    width: 100%;
+    width: max-content;
+    min-width: 100%;
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
-    min-width: 1054px;
   }
   table.rec-table th,
   table.rec-table td {
@@ -335,12 +336,24 @@
   }
   table.rec-table th:last-child,
   table.rec-table td:last-child { border-right: none; }
+  table.rec-table th.col-fill,
+  table.rec-table td.col-fill,
+  table.act-table th.col-fill,
+  table.act-table td.col-fill {
+    padding: 0;
+    border-right: none;
+  }
+  table.rec-table thead th.col-fill,
+  table.act-table thead th.col-fill {
+    cursor: default;
+  }
 
   table.rec-table thead th {
     position: sticky;
     top: 0;
     z-index: 12;
     height: 32px;
+    padding-right: 14px;
     background: var(--bg-canvas);
     color: var(--text-muted);
     font-size: 12px;
@@ -353,37 +366,107 @@
     transition: background 0.1s ease, color 0.1s ease;
   }
   table.rec-table thead th.sortable:hover {
-    background: var(--bg-hover);
+    background: color-mix(in srgb, var(--bg-canvas) 96%, var(--text-primary) 4%);
     color: var(--text-primary);
   }
+  [data-theme="dark"] table.rec-table thead th.sortable:hover {
+    background: color-mix(in srgb, var(--bg-canvas) 95%, var(--text-primary) 5%);
+  }
+  #tableEmpty,
+  #actFeedEmpty {
+    position: sticky;
+    left: 0;
+  }
   .th-inner {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 5px;
+    min-width: 0;
     max-width: 100%;
+    overflow: hidden;
+  }
+  .th-inner > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
   .th-inner svg { width: 13px; height: 13px; color: var(--text-subtle); flex-shrink: 0; }
-  .th-sort-arrow { color: var(--accent); font-size: 11px; font-weight: 600; }
+  .th-sort-arrow { color: var(--accent); font-size: 11px; font-weight: 600; flex-shrink: 0; }
 
-  /* Sticky left columns: Checkbox (34px) + # & Title (228px) */
+  /* Resizable Table Column Handles & Drag Guide */
+  .col-resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 10px;
+    cursor: col-resize;
+    z-index: 3;
+    touch-action: none;
+    display: flex;
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+  .col-resizer::after {
+    content: "";
+    width: 2px;
+    margin: 5px 0;
+    border-radius: 1px;
+    background: transparent;
+    transition: background 90ms ease, margin 90ms ease;
+  }
+  table.rec-table thead th:hover .col-resizer::after,
+  table.act-table thead th:hover .col-resizer::after {
+    background: var(--border-strong);
+  }
+  table.rec-table thead th:hover .col-resizer:hover::after,
+  table.act-table thead th:hover .col-resizer:hover::after,
+  .col-resizer:focus-visible::after,
+  table.rec-table thead th.is-resizing .col-resizer::after,
+  table.act-table thead th.is-resizing .col-resizer::after {
+    background: var(--accent);
+    margin: 0;
+    border-radius: 0;
+  }
+  .col-resizer:focus-visible { outline: none; }
+  body.is-col-resizing,
+  body.is-col-resizing * {
+    cursor: col-resize !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+  .col-resize-guide {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 2px;
+    height: 0;
+    background: var(--accent);
+    opacity: 0.85;
+    pointer-events: none;
+    z-index: 65;
+    display: none;
+  }
+  .col-resize-guide.active { display: block; }
+
+  /* Sticky left columns: Checkbox (34px) + # & Title (resizable via colgroup) */
   table.rec-table th.col-chk,
   table.rec-table td.col-chk {
     position: sticky;
     left: 0;
     z-index: 10;
-    width: 34px;
     padding: 0;
     text-align: center;
     background: var(--bg-canvas);
   }
-  table.rec-table thead th.col-chk { z-index: 15; }
+  table.rec-table thead th.col-chk { z-index: 15; padding-right: 0; }
 
   table.rec-table th.col-title,
   table.rec-table td.col-title {
     position: sticky;
     left: 34px;
     z-index: 10;
-    width: 224px;
     background: var(--bg-canvas);
     border-right: 1px solid var(--border-ctrl);
   }
@@ -665,11 +748,11 @@
     overflow: auto;
   }
   table.act-table {
-    width: 100%;
+    width: max-content;
+    min-width: 100%;
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
-    min-width: 820px;
   }
   table.act-table th,
   table.act-table td {
@@ -691,6 +774,7 @@
     top: 0;
     z-index: 12;
     height: 32px;
+    padding-right: 14px;
     background: var(--bg-canvas);
     color: var(--text-muted);
     font-size: 12px;
@@ -1818,6 +1902,7 @@
             <button type="button" role="tab" aria-selected="true" class="active" data-vmode="table">Scripts</button>
             <button type="button" role="tab" aria-selected="false" data-vmode="activity">Activity</button>
           </div>
+          <button type="button" class="tw-btn tw-btn-ghost tw-btn-sm" id="resetRecColsBtn" style="display:none;" title="Reset column widths to defaults">Reset cols</button>
           <button class="tw-btn tw-btn-ghost tw-btn-sm" id="sortMenuBtn" aria-haspopup="menu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4-4 4 4"/><path d="M7 4v16"/><path d="M21 16l-4 4-4-4"/><path d="M17 20V4"/></svg>
             <span id="sortLabel">Sort: # ↑</span>
@@ -1838,37 +1923,51 @@
 
       <!-- Frameless Spreadsheet Record Table -->
       <div class="table-scroll" id="tableScroll">
-        <table class="rec-table" aria-label="Shorts scripts">
+        <table class="rec-table" id="recTable" aria-label="Shorts scripts">
+          <colgroup>
+            <col data-col-key="chk">
+            <col data-col-key="title">
+            <col data-col-key="status">
+            <col data-col-key="series">
+            <col data-col-key="style">
+            <col data-col-key="est_seconds">
+            <col data-col-key="raw">
+            <col data-col-key="edited">
+            <col data-col-key="platforms">
+            <col data-col-key="ts_col">
+            <col class="col-fill">
+          </colgroup>
           <thead>
             <tr>
-              <th class="col-chk"><input type="checkbox" class="chk-box" id="selectAllChk" aria-label="Select all visible scripts"></th>
-              <th class="col-title sortable" data-sort="number">
+              <th class="col-chk" data-col-key="chk"><input type="checkbox" class="chk-box" id="selectAllChk" aria-label="Select all visible scripts"></th>
+              <th class="col-title sortable" data-col-key="title" data-sort="number">
                 <span class="th-inner"><span># / Script</span><span class="th-sort-arrow" data-arrow="number"></span></span>
               </th>
-              <th style="width:98px;" class="sortable" data-sort="status">
+              <th class="sortable" data-col-key="status" data-sort="status">
                 <span class="th-inner"><span>Status</span><span class="th-sort-arrow" data-arrow="status"></span></span>
               </th>
-              <th style="width:114px;" class="sortable" data-sort="series">
+              <th class="sortable" data-col-key="series" data-sort="series">
                 <span class="th-inner"><span>Series</span><span class="th-sort-arrow" data-arrow="series"></span></span>
               </th>
-              <th style="width:82px;" class="sortable" data-sort="style">
+              <th class="sortable" data-col-key="style" data-sort="style">
                 <span class="th-inner"><span>Style</span><span class="th-sort-arrow" data-arrow="style"></span></span>
               </th>
-              <th style="width:92px;" class="sortable" data-sort="est_seconds">
+              <th class="sortable" data-col-key="est_seconds" data-sort="est_seconds">
                 <span class="th-inner"><span>Length</span><span class="th-sort-arrow" data-arrow="est_seconds"></span></span>
               </th>
-              <th style="width:86px;" class="sortable" data-sort="raw">
+              <th class="sortable" data-col-key="raw" data-sort="raw">
                 <span class="th-inner"><span>Raw Take</span><span class="th-sort-arrow" data-arrow="raw"></span></span>
               </th>
-              <th style="width:102px;" class="sortable" data-sort="edited">
+              <th class="sortable" data-col-key="edited" data-sort="edited">
                 <span class="th-inner"><span>Edited</span><span class="th-sort-arrow" data-arrow="edited"></span></span>
               </th>
-              <th style="width:92px;" class="sortable" data-sort="platforms">
+              <th class="sortable" data-col-key="platforms" data-sort="platforms">
                 <span class="th-inner"><span>Platforms</span><span class="th-sort-arrow" data-arrow="platforms"></span></span>
               </th>
-              <th style="width:116px;" class="sortable" data-sort="ts_col" id="thTsCol" title="Sort by timestamp">
+              <th class="sortable" data-col-key="ts_col" data-sort="ts_col" id="thTsCol" title="Sort by timestamp">
                 <span class="th-inner"><span id="thTsLabel">Last Updated</span><span class="th-sort-arrow" id="thTsArrow"></span></span>
               </th>
+              <th class="col-fill" aria-hidden="true"></th>
             </tr>
           </thead>
           <tbody id="tableBody"></tbody>
@@ -1891,19 +1990,29 @@
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="tw-btn tw-btn-ghost tw-btn-sm" id="resetActColsBtn" style="display:none;" title="Reset activity column widths to defaults">Reset cols</button>
             <button type="button" class="tw-btn tw-btn-sm" id="actDirBtn" title="Toggle chronological order">Newest ↓</button>
             <span class="count-meta" id="actCountMeta">0 events</span>
           </div>
         </div>
         <div class="act-feed-scroll" id="actFeedScroll">
-          <table class="act-table" aria-label="Activity events">
+          <table class="act-table" id="actTable" aria-label="Activity events">
+            <colgroup>
+              <col data-col-key="timestamp">
+              <col data-col-key="script">
+              <col data-col-key="activity">
+              <col data-col-key="status">
+              <col data-col-key="details">
+              <col class="col-fill">
+            </colgroup>
             <thead>
               <tr>
-                <th style="width:162px;">Timestamp</th>
-                <th style="width:206px;">Script</th>
-                <th style="width:236px;">Activity</th>
-                <th style="width:162px;">Status</th>
-                <th>Details</th>
+                <th data-col-key="timestamp"><span class="th-inner"><span>Timestamp</span></span></th>
+                <th data-col-key="script"><span class="th-inner"><span>Script</span></span></th>
+                <th data-col-key="activity"><span class="th-inner"><span>Activity</span></span></th>
+                <th data-col-key="status"><span class="th-inner"><span>Status</span></span></th>
+                <th data-col-key="details"><span class="th-inner"><span>Details</span></span></th>
+                <th class="col-fill" aria-hidden="true"></th>
               </tr>
             </thead>
             <tbody id="actFeedBody"></tbody>
@@ -1918,6 +2027,9 @@
     <aside class="detail-drawer" id="detailDrawer" aria-label="Script record details"></aside>
   </div>
 </div>
+
+<!-- Vertical Column Resize Guide Line -->
+<div class="col-resize-guide" id="colResizeGuide" aria-hidden="true"></div>
 
 <!-- Shared Floating Popover Menu -->
 <div class="tw-menu" id="popMenu" role="menu"></div>
@@ -2454,6 +2566,7 @@ function renderSkeleton() {
       <td><span class="skel-bone" style="width:76px;"></span></td>
       <td><span class="skel-bone" style="width:54px;"></span></td>
       <td><span class="skel-bone" style="width:86px;"></span></td>
+      <td class="col-fill" aria-hidden="true"></td>
     </tr>
   `).join("");
 }
@@ -2479,6 +2592,7 @@ function renderViewModeControls() {
   document.getElementById("activityView").classList.toggle("open", isAct);
   document.getElementById("sortMenuBtn").style.display = isAct ? "none" : "inline-flex";
   document.getElementById("resultCount").style.display = isAct ? "none" : "";
+  if (typeof syncResetColsButtons === "function") syncResetColsButtons();
   document.querySelectorAll("#viewModeSeg [data-vmode]").forEach(btn => {
     const active = btn.dataset.vmode === state.viewMode;
     btn.classList.toggle("active", active);
@@ -2734,8 +2848,11 @@ function renderSortIndicators() {
   const activeTsField = isTsSortField(state.sortField) ? state.sortField : "last_updated_at";
   const tsLblEl = document.getElementById("thTsLabel");
   const tsArrEl = document.getElementById("thTsArrow");
-  if (tsLblEl) tsLblEl.textContent = TS_SORT_META[activeTsField].colLabel;
+  const colLabel = TS_SORT_META[activeTsField].colLabel;
+  if (tsLblEl) tsLblEl.textContent = colLabel;
   if (tsArrEl) tsArrEl.textContent = isTsSortField(state.sortField) ? (state.sortDir === "asc" ? "↑" : "↓") : "";
+  const tsHandle = document.querySelector("#thTsCol .col-resizer");
+  if (tsHandle) tsHandle.setAttribute("aria-label", `Resize ${colLabel} column`);
 }
 
 function renderTable() {
@@ -2855,6 +2972,7 @@ function renderTable() {
         <td data-open-tab="media">${editCell}</td>
         <td data-open-tab="publishing">${platCell}</td>
         <td data-open-tab="activity" title="${esc(tsTip)}">${tsCell}</td>
+        <td class="col-fill" aria-hidden="true"></td>
       </tr>
     `;
   }).join("");
@@ -3006,6 +3124,7 @@ function renderActivityView() {
         <td><span class="skel-bone" style="width:150px;"></span></td>
         <td><span class="skel-bone" style="width:76px;"></span></td>
         <td><span class="skel-bone" style="width:180px;"></span></td>
+        <td class="col-fill" aria-hidden="true"></td>
       </tr>
     `).join("");
     empty.innerHTML = "";
@@ -3084,6 +3203,7 @@ function renderActivityView() {
         </td>
         <td>${statusHtml}</td>
         <td class="cell-muted" title="${esc(ev.detail || "")}">${ev.detail ? esc(ev.detail) : `<span class="cell-empty">—</span>`}</td>
+        <td class="col-fill" aria-hidden="true"></td>
       </tr>
     `;
   }).join("");
@@ -3142,10 +3262,12 @@ function renderDetail() {
     drawer.classList.remove("open");
     resizer.classList.remove("open");
     drawer.innerHTML = "";
+    if (typeof applyTableColWidths === "function") applyTableColWidths("rec");
     return;
   }
   drawer.classList.add("open");
   resizer.classList.add("open");
+  if (typeof applyTableColWidths === "function") applyTableColWidths("rec");
 
   const edits = s.edited_videos || [];
   const raw = s.raw_video || null;
@@ -4119,6 +4241,11 @@ function openSortMenu(anchor) {
           <span class="tw-menu-trailing">${trail}</span>
         </button>`;
     }).join("")}
+    ${hasCustomColWidths("rec") ? `
+      <div class="tw-menu-sep"></div>
+      <button type="button" class="tw-menu-row" data-reset-cols="rec">
+        <span class="tw-menu-row-left"><span>Reset column widths</span></span>
+      </button>` : ""}
   `;
   showMenuAt(anchor, html, "sort");
   popMenu.querySelectorAll("[data-sort-opt]").forEach(btn => {
@@ -4130,6 +4257,13 @@ function openSortMenu(anchor) {
       renderAll();
     };
   });
+  const rcBtn = popMenu.querySelector("[data-reset-cols]");
+  if (rcBtn) {
+    rcBtn.onclick = () => {
+      closeMenu();
+      resetTableColWidths(rcBtn.dataset.resetCols);
+    };
+  }
 }
 
 function openRowContextMenu(x, y, sid) {
@@ -4542,7 +4676,8 @@ document.getElementById("sortMenuBtn").onclick = (e) => {
 };
 
 document.querySelectorAll("thead th.sortable").forEach(th => {
-  th.onclick = () => {
+  th.onclick = (e) => {
+    if (e.target.closest(".col-resizer") || (performance.now() - lastColResizeAt) < 260) return;
     const f = th.dataset.sort;
     if (f === "ts_col") {
       if (isTsSortField(state.sortField)) {
@@ -4597,6 +4732,7 @@ document.addEventListener("click", (e) => {
     if (!dragging) return;
     const w = Math.min(760, Math.max(430, window.innerWidth - e.clientX));
     drawer.style.width = w + "px";
+    if (typeof applyTableColWidths === "function") applyTableColWidths("rec");
   });
   window.addEventListener("mouseup", () => {
     if (!dragging) return;
@@ -4605,6 +4741,383 @@ document.addEventListener("click", (e) => {
     document.body.style.cursor = "";
   });
 })();
+
+/* ── Resizable Table Columns (Scripts + Activity Log, persisted + double-click auto-fit) ── */
+const TABLE_COL_CONFIGS = {
+  rec: {
+    tableId: "recTable",
+    scrollId: "tableScroll",
+    resetBtnId: "resetRecColsBtn",
+    storageKey: "shorts_studio_col_widths_rec_v1",
+    cellFontSize: "13px",
+    cols: {
+      chk:         { def: 34,  min: 34,  max: 34,  resizable: false, label: "Select" },
+      title:       { def: 208, min: 140, max: 560, resizable: true,  label: "# / Script" },
+      status:      { def: 98,  min: 76,  max: 240, resizable: true,  label: "Status" },
+      series:      { def: 106, min: 72,  max: 320, resizable: true,  label: "Series" },
+      style:       { def: 80,  min: 68,  max: 200, resizable: true,  label: "Style" },
+      est_seconds: { def: 96,  min: 64,  max: 180, resizable: true,  label: "Length" },
+      raw:         { def: 92,  min: 68,  max: 220, resizable: true,  label: "Raw Take" },
+      edited:      { def: 114, min: 72,  max: 240, resizable: true,  label: "Edited" },
+      platforms:   { def: 92,  min: 70,  max: 220, resizable: true,  label: "Platforms" },
+      ts_col:      { def: 114, min: 88,  max: 280, resizable: true,  label: "Last Updated" },
+    },
+  },
+  act: {
+    tableId: "actTable",
+    scrollId: "actFeedScroll",
+    resetBtnId: "resetActColsBtn",
+    storageKey: "shorts_studio_col_widths_act_v1",
+    cellFontSize: "12.5px",
+    cols: {
+      timestamp: { def: 166, min: 110, max: 300, resizable: true, label: "Timestamp" },
+      script:    { def: 216, min: 110, max: 480, resizable: true, label: "Script" },
+      activity:  { def: 246, min: 120, max: 520, resizable: true, label: "Activity" },
+      status:    { def: 166, min: 90,  max: 320, resizable: true, label: "Status" },
+      details:   { def: 320, min: 120, max: 720, resizable: true, label: "Details" },
+    },
+  },
+};
+
+const tableColWidths = { rec: {}, act: {} };
+const appliedColWidths = { rec: {}, act: {} };
+let activeColResize = null;
+let lastColResizeAt = -1000;
+let suppressNextClickCleanup = null;
+const colResizeGuide = document.getElementById("colResizeGuide");
+
+function clampColWidth(def, w) {
+  return Math.round(Math.min(def.max, Math.max(def.min, w)));
+}
+
+function getEffectiveColWidth(key, colKey, desiredW) {
+  const cfg = TABLE_COL_CONFIGS[key];
+  const def = cfg.cols[colKey];
+  if (key === "rec" && colKey === "title") {
+    const scrollEl = document.getElementById(cfg.scrollId);
+    if (scrollEl && scrollEl.clientWidth > 0) {
+      const cap = Math.max(def.min, scrollEl.clientWidth - 96);
+      return Math.round(Math.min(desiredW, cap));
+    }
+  }
+  return desiredW;
+}
+
+function loadTableColWidths(key) {
+  const cfg = TABLE_COL_CONFIGS[key];
+  let saved = {};
+  try {
+    const raw = localStorage.getItem(cfg.storageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) saved = parsed;
+    }
+  } catch {}
+  const out = {};
+  for (const [ck, def] of Object.entries(cfg.cols)) {
+    const rawVal = Object.prototype.hasOwnProperty.call(saved, ck) ? saved[ck] : undefined;
+    out[ck] = (def.resizable && typeof rawVal === "number" && Number.isFinite(rawVal))
+      ? clampColWidth(def, rawVal)
+      : def.def;
+  }
+  tableColWidths[key] = out;
+}
+
+function hasCustomColWidths(key) {
+  const cfg = TABLE_COL_CONFIGS[key];
+  const cur = tableColWidths[key] || {};
+  return Object.entries(cfg.cols).some(([ck, def]) => def.resizable && cur[ck] !== undefined && cur[ck] !== def.def);
+}
+
+function syncResetColsButtons() {
+  const recBtn = document.getElementById("resetRecColsBtn");
+  if (recBtn) recBtn.style.display = (state.viewMode !== "activity" && hasCustomColWidths("rec")) ? "inline-flex" : "none";
+  const actBtn = document.getElementById("resetActColsBtn");
+  if (actBtn) actBtn.style.display = hasCustomColWidths("act") ? "inline-flex" : "none";
+}
+
+function saveTableColWidths(key) {
+  const cfg = TABLE_COL_CONFIGS[key];
+  try {
+    if (!hasCustomColWidths(key)) {
+      localStorage.removeItem(cfg.storageKey);
+    } else {
+      const payload = {};
+      for (const [ck, def] of Object.entries(cfg.cols)) {
+        if (def.resizable && tableColWidths[key][ck] !== def.def) {
+          payload[ck] = tableColWidths[key][ck];
+        }
+      }
+      localStorage.setItem(cfg.storageKey, JSON.stringify(payload));
+    }
+  } catch {}
+}
+
+function applyTableColWidths(key) {
+  const cfg = TABLE_COL_CONFIGS[key];
+  const table = document.getElementById(cfg.tableId);
+  if (!table) return;
+  let total = 0;
+  for (const [ck, def] of Object.entries(cfg.cols)) {
+    const desired = tableColWidths[key][ck] ?? def.def;
+    const w = getEffectiveColWidth(key, ck, desired);
+    appliedColWidths[key][ck] = w;
+    total += w;
+    const col = table.querySelector(`colgroup col[data-col-key="${ck}"]`);
+    if (col) col.style.width = w + "px";
+    const handle = table.querySelector(`thead th[data-col-key="${ck}"] .col-resizer`);
+    if (handle) handle.setAttribute("aria-valuenow", String(w));
+  }
+  // Leave 32px of trailing runway in col-fill so the last data column's resize handle stays clear of the vertical scrollbar
+  table.style.width = (total + 32) + "px";
+  if (!activeColResize) syncResetColsButtons();
+}
+
+function resetTableColWidths(key) {
+  const cfg = TABLE_COL_CONFIGS[key];
+  for (const [ck, def] of Object.entries(cfg.cols)) {
+    tableColWidths[key][ck] = def.def;
+  }
+  saveTableColWidths(key);
+  applyTableColWidths(key);
+  toast("Column widths reset", "info");
+}
+
+function positionResizeGuide(key, colKey, th, scrollEl) {
+  if (!colResizeGuide || !th || !scrollEl) return;
+  const sRect = scrollEl.getBoundingClientRect();
+  const thRect = th.getBoundingClientRect();
+  const maxX = sRect.left + scrollEl.clientWidth - 2;
+  let minX = sRect.left;
+  if (key === "rec" && colKey !== "title") {
+    minX = sRect.left + (appliedColWidths.rec.chk || 34) + (appliedColWidths.rec.title || 208);
+    if (thRect.right < minX) {
+      colResizeGuide.classList.remove("active");
+      return;
+    }
+  }
+  const x = Math.min(maxX, Math.max(minX, Math.round(thRect.right) - 1));
+  colResizeGuide.style.left = x + "px";
+  colResizeGuide.style.top = Math.round(sRect.top) + "px";
+  colResizeGuide.style.height = Math.max(0, scrollEl.clientHeight) + "px";
+  colResizeGuide.classList.add("active");
+}
+
+function armStrayClickSuppression() {
+  if (suppressNextClickCleanup) suppressNextClickCleanup();
+  const onClick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    cleanup();
+  };
+  const onUp = () => {
+    setTimeout(cleanup, 0);
+  };
+  const cleanup = () => {
+    window.removeEventListener("click", onClick, true);
+    window.removeEventListener("pointerup", onUp, true);
+    suppressNextClickCleanup = null;
+  };
+  window.addEventListener("click", onClick, true);
+  window.addEventListener("pointerup", onUp, true);
+  suppressNextClickCleanup = cleanup;
+}
+
+function endActiveColResize(commit, suppressStrayClick = false) {
+  if (!activeColResize) return false;
+  const { key, colKey, th, startW, handle, pointerId } = activeColResize;
+  activeColResize = null;
+  if (!commit) {
+    tableColWidths[key][colKey] = startW;
+    applyTableColWidths(key);
+  } else {
+    saveTableColWidths(key);
+  }
+  th.classList.remove("is-resizing");
+  document.body.classList.remove("is-col-resizing");
+  if (colResizeGuide) colResizeGuide.classList.remove("active");
+  try { handle.releasePointerCapture(pointerId); } catch {}
+  syncResetColsButtons();
+  lastColResizeAt = performance.now();
+  if (suppressStrayClick) armStrayClickSuppression();
+  return true;
+}
+
+function cancelActiveColResize() {
+  return endActiveColResize(false, true);
+}
+
+function autoFitTableColumn(key, colKey, th) {
+  if (state.loading) return;
+  const cfg = TABLE_COL_CONFIGS[key];
+  const def = cfg.cols[colKey];
+  const table = document.getElementById(cfg.tableId);
+  if (!def || !def.resizable || !table) return;
+  const ths = Array.from(table.querySelectorAll("thead tr th"));
+  const colIdx = ths.indexOf(th);
+  if (colIdx < 0) return;
+
+  const probe = document.createElement("div");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText = "position:fixed;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none;display:inline-flex;flex-direction:column;align-items:flex-start;width:max-content;white-space:nowrap;";
+
+  // Measure header label width
+  const hdrLine = document.createElement("div");
+  hdrLine.style.cssText = "display:inline-flex;align-items:center;gap:5px;padding:0 24px 0 10px;font-size:12px;font-weight:500;white-space:nowrap;";
+  const thInner = th.querySelector(".th-inner");
+  if (thInner) {
+    const clone = thInner.cloneNode(true);
+    clone.style.overflow = "visible";
+    clone.style.maxWidth = "none";
+    clone.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+    hdrLine.appendChild(clone);
+  } else {
+    hdrLine.textContent = def.label;
+  }
+  probe.appendChild(hdrLine);
+
+  // Measure up to 100 visible non-skeleton body cells in one single layout flush
+  const rows = table.querySelectorAll("tbody tr");
+  const limit = Math.min(rows.length, 100);
+  for (let i = 0; i < limit; i++) {
+    const td = rows[i].children[colIdx];
+    if (!td || td.querySelector(".skel-bone")) continue;
+    const line = document.createElement("div");
+    line.style.cssText = `display:inline-flex;align-items:center;padding:0 12px;font-size:${cfg.cellFontSize};white-space:nowrap;`;
+    if (td.classList.contains("cell-muted")) line.classList.add("cell-muted");
+    if (td.classList.contains("cell-num")) line.classList.add("cell-num");
+    for (const child of td.childNodes) {
+      const c = child.cloneNode(true);
+      if (c.nodeType === 1) {
+        c.removeAttribute("id");
+        c.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+      }
+      line.appendChild(c);
+    }
+    probe.appendChild(line);
+  }
+
+  document.body.appendChild(probe);
+  const measured = Math.ceil(probe.getBoundingClientRect().width) + 6;
+  probe.remove();
+
+  tableColWidths[key][colKey] = clampColWidth(def, measured);
+  applyTableColWidths(key);
+  saveTableColWidths(key);
+  lastColResizeAt = performance.now();
+}
+
+function initResizableTable(key) {
+  const cfg = TABLE_COL_CONFIGS[key];
+  const table = document.getElementById(cfg.tableId);
+  const scrollEl = document.getElementById(cfg.scrollId);
+  if (!table || !scrollEl) return;
+
+  loadTableColWidths(key);
+  table.querySelectorAll("thead th[data-col-key]").forEach(th => {
+    const ck = th.dataset.colKey;
+    const def = cfg.cols[ck];
+    if (!def || !def.resizable) return;
+    if (th.querySelector(".col-resizer")) return;
+
+    const handle = document.createElement("div");
+    handle.className = "col-resizer";
+    handle.setAttribute("role", "separator");
+    handle.setAttribute("aria-orientation", "vertical");
+    handle.setAttribute("aria-label", `Resize ${def.label} column`);
+    handle.setAttribute("aria-valuemin", String(def.min));
+    handle.setAttribute("aria-valuemax", String(def.max));
+    handle.setAttribute("aria-valuenow", String(tableColWidths[key][ck]));
+    handle.setAttribute("tabindex", "0");
+    handle.title = "Drag to resize · Double-click to fit";
+    th.appendChild(handle);
+
+    handle.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    handle.addEventListener("dblclick", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      autoFitTableColumn(key, ck, th);
+    });
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || !e.isPrimary || activeColResize) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (popMenu.classList.contains("open")) closeMenu();
+      const startW = appliedColWidths[key][ck] ?? tableColWidths[key][ck] ?? Math.round(th.getBoundingClientRect().width);
+      activeColResize = { key, colKey: ck, th, scrollEl, startX: e.clientX, startW, handle, pointerId: e.pointerId };
+      th.classList.add("is-resizing");
+      document.body.classList.add("is-col-resizing");
+      try { handle.setPointerCapture(e.pointerId); } catch {}
+      positionResizeGuide(key, ck, th, scrollEl);
+    });
+    handle.addEventListener("lostpointercapture", (e) => {
+      if (activeColResize && activeColResize.handle === handle && e.pointerId === activeColResize.pointerId) {
+        endActiveColResize(true);
+      }
+    });
+    handle.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 36 : 12;
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        e.stopPropagation();
+        tableColWidths[key][ck] = clampColWidth(def, (appliedColWidths[key][ck] ?? tableColWidths[key][ck] ?? def.def) + step);
+        applyTableColWidths(key);
+        saveTableColWidths(key);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        e.stopPropagation();
+        tableColWidths[key][ck] = clampColWidth(def, (appliedColWidths[key][ck] ?? tableColWidths[key][ck] ?? def.def) - step);
+        applyTableColWidths(key);
+        saveTableColWidths(key);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        e.stopPropagation();
+        tableColWidths[key][ck] = def.def;
+        applyTableColWidths(key);
+        saveTableColWidths(key);
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        e.stopPropagation();
+        autoFitTableColumn(key, ck, th);
+      }
+    });
+  });
+
+  const resetBtn = document.getElementById(cfg.resetBtnId);
+  if (resetBtn) resetBtn.onclick = () => resetTableColWidths(key);
+
+  applyTableColWidths(key);
+}
+
+window.addEventListener("pointermove", (e) => {
+  if (!activeColResize || e.pointerId !== activeColResize.pointerId) return;
+  if (e.pointerType === "mouse" && (e.buttons & 1) === 0) {
+    endActiveColResize(true);
+    return;
+  }
+  const { key, colKey, th, scrollEl, startX, startW } = activeColResize;
+  const def = TABLE_COL_CONFIGS[key].cols[colKey];
+  tableColWidths[key][colKey] = clampColWidth(def, startW + (e.clientX - startX));
+  applyTableColWidths(key);
+  positionResizeGuide(key, colKey, th, scrollEl);
+});
+window.addEventListener("pointerup", (e) => {
+  if (activeColResize && e.pointerId === activeColResize.pointerId) endActiveColResize(true);
+});
+window.addEventListener("pointercancel", (e) => {
+  if (activeColResize && e.pointerId === activeColResize.pointerId) endActiveColResize(false);
+});
+window.addEventListener("blur", () => { endActiveColResize(false); });
+window.addEventListener("resize", () => {
+  applyTableColWidths("rec");
+  applyTableColWidths("act");
+});
+
+initResizableTable("rec");
+initResizableTable("act");
 
 // New Script Modal
 const newModal = document.getElementById("newModal");
@@ -4671,6 +5184,7 @@ document.addEventListener("keydown", (e) => {
   const modalOpen = newModal.classList.contains("open");
 
   if (e.key === "Escape") {
+    if (cancelActiveColResize()) { e.preventDefault(); return; }
     if (popMenu.classList.contains("open")) { closeMenu(); return; }
     if (tpOpen) { closeTeleprompter(); return; }
     if (modalOpen) { closeNewModal(); return; }
@@ -4678,6 +5192,7 @@ document.addEventListener("keydown", (e) => {
     if (state.selectedId) { closeDrawer(); return; }
     return;
   }
+  if (activeColResize) return;
 
   if (tpOpen) {
     const tpStage = document.getElementById("tpStage");

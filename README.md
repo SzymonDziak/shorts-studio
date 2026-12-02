@@ -27,7 +27,7 @@ Cloud content calendars break down the moment you film 500 MB raw `.mov` files o
 - **Local-first & instant.** Everything lives in plain JSON (`data/library.json` + `data/activity.json`). Preview raw takes and edited cuts directly from disk via HTTP range streaming — no uploading gigabytes just to review a clip.
 - **Built for AI video pipelines.** When an AI editor drops a new render into `data/library.json` (or calls the REST API), Shorts Studio automatically diffs disk changes, logs an `AI updated edited video` event with an exact timestamp, and bumps the master `Last Updated` field.
 - **Zero dependencies, zero build step.** Pure Python 3.9+ standard library backend + vanilla HTML/CSS/JS frontend with bundled open-source fonts (`Inter`, `Space Grotesk`, `JetBrains Mono`). Clone and run in five seconds.
-- **Calm, high-density UI.** Twenty-inspired flat workspace with Light & Dark modes, `1px` hairlines, tabular timestamps, multi-status filtering, and a full-screen eye-line teleprompter.
+- **Calm, high-density UI.** Twenty-inspired flat workspace with Light & Dark modes, `1px` hairlines, tabular timestamps, drag-to-resize columns (with double-click auto-fit & saved widths), multi-status filtering, and a full-screen eye-line teleprompter.
 
 ---
 
