@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shorts Studio · House Styles</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A1227'/%3E%3Crect x='9.5' y='6' width='13' height='20' rx='2.5' fill='none' stroke='%23ffffff' stroke-width='2.1'/%3E%3Cpolygon points='14.2,12.2 20,16 14.2,19.8' fill='%235CCBEF'/%3E%3C/svg%3E">
+<script>
+(function(){
+  var t = localStorage.getItem("shorts_studio_theme") || "light";
+  document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+})();
+</script>
+<link rel="stylesheet" href="/twenty.css">
+<style>
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+
+  .page-intro {
+    border-bottom: 1px solid var(--border-sep);
+    background: var(--bg-rail);
+  }
+  .page-intro-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .page-intro h1 {
+    margin: 0 0 2px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .page-intro p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  .styles-main {
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 20px;
+    flex: 1;
+  }
+
+  .styles-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 960px) {
+    .styles-grid { grid-template-columns: 1fr; }
+  }
+
+  .style-col {
+    border: 1px solid var(--border-ctrl);
+    border-radius: var(--r-ctrl);
+    background: var(--bg-canvas);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.12s ease;
+  }
+  .style-col.is-default {
+    border-color: var(--accent);
+  }
+
+  .style-hdr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-sep);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .style-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .style-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .stage-wrap {
+    padding: 18px;
+    background: var(--bg-rail);
+    border-bottom: 1px solid var(--border-sep);
+    display: flex;
+    justify-content: center;
+  }
+
+  /* 9:16 Vertical Stage Preview */
+  .stage-916 {
+    width: 224px;
+    aspect-ratio: 9 / 16;
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 20px 16px;
+    border: 1px solid rgba(128, 128, 128, 0.22);
+    user-select: none;
+  }
+  .stage-onyx {
+    background: radial-gradient(circle at 50% 24%, #1A2433 0%, #0A0D12 72%);
+    color: #F8FAFC;
+  }
+  .stage-linen {
+    background: linear-gradient(180deg, #F6F1E7 0%, #EDE4D4 100%);
+    color: #1F1B16;
+  }
+  .stage-pearl {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%);
+    color: #0F172A;
+  }
+
+  .st-kicker {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.72;
+  }
+  .st-headline {
+    font-family: var(--font-brand);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    margin: 8px 0 0;
+  }
+  .st-accent-bar {
+    width: 34px;
+    height: 3px;
+    border-radius: 2px;
+    margin-top: 10px;
+  }
+  .stage-onyx .st-accent-bar { background: #5CCBEF; }
+  .stage-linen .st-accent-bar { background: #B45309; }
+  .stage-pearl .st-accent-bar { background: #0B5C7A; }
+
+  .st-card {
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 11px;
+    line-height: 1.4;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .stage-onyx .st-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+  }
+  .stage-linen .st-card {
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(120, 90, 50, 0.18);
+  }
+  .stage-pearl .st-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+  }
+  .st-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .st-caption-zone {
+    text-align: center;
+    padding-bottom: 4px;
+  }
+  .st-caption {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-family: var(--font-brand);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .stage-onyx .st-caption { background: #0B5C7A; color: #FFFFFF; }
+  .stage-linen .st-caption { background: #1F1B16; color: #FAF6EE; }
+  .stage-pearl .st-caption { background: #0F172A; color: #FFFFFF; }
+
+  .spec-list {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1;
+  }
+  .spec-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-sep);
+  }
+  .spec-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .spec-lbl { color: var(--text-muted); font-weight: 500; }
+  .spec-val { color: var(--text-primary); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  .swatch-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+  }
+
+  .style-ftr {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border-sep);
+    background: var(--bg-rail);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .style-note {
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px solid var(--border-sep);
+    border-radius: var(--r-ctrl);
+    background: var(--bg-rail);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+  <header class="tw-topbar">
+    <div class="tw-topbar-left">
+      <a class="tw-brand" href="/">
+        <span class="tw-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="3" width="12" height="18" rx="2.5" stroke="#ffffff" stroke-width="2"/><polygon points="10.2,9 15.5,12 10.2,15" fill="#5CCBEF"/></svg>
+        </span>
+        <span class="tw-brand-name">Shorts Studio</span>
+      </a>
+      <span class="tw-vdiv" aria-hidden="true"></span>
+      <nav class="tw-nav" aria-label="Shorts Studio views">
+        <a class="tw-nav-item" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18"/><path d="M3 10h18"/><path d="M3 15h18"/><path d="M3 20h18"/></svg>
+          <span>Library</span>
+        </a>
+        <a class="tw-nav-item active" href="/styles" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Styles</span>
+        </a>
+      </nav>
+    </div>
+    <div class="tw-topbar-right">
+      <button class="tw-btn tw-btn-ghost tw-btn-icon" id="themeBtn" title="Toggle Light / Dark theme" aria-label="Toggle theme"></button>
+    </div>
+  </header>
+
+  <section class="page-intro">
+    <div class="page-intro-inner">
+      <div>
+        <h1>House Styles</h1>
+        <p>Rotate three cohesive 9:16 visual themes across your publishing calendar so every clip feels fresh yet instantly recognizable.</p>
+      </div>
+      <span class="tw-tag tw-tag-teal" id="defaultBadge">Default: Onyx</span>
+    </div>
+  </section>
+
+  <main class="styles-main">
+    <div class="styles-grid" id="stylesGrid"></div>
+    <div class="style-note">
+      <div style="font-size:12.5px;color:var(--text-secondary);">
+        Saved style defaults live in <code style="font-family:var(--font-mono);color:var(--text-primary);">data/style-picks.json</code> so your AI editing pipeline can read them automatically.
+      </div>
+      <a class="tw-btn tw-btn-sm" href="/">← Back to Script Library</a>
+    </div>
+  </main>
+
+  <div class="tw-toast-stack" id="toastStack" aria-live="polite"></div>
+
+<script>
+const ICONS = {
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M4.93 19.07l1.41-1.41"/><path d="M17.66 6.34l1.41-1.41"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+};
+
+const STYLES = [
+  {
+    key: "onyx",
+    name: "Onyx",
+    tag: "tw-tag-gray",
+    dot: "var(--dot-onyx)",
+    stageClass: "stage-onyx",
+    kicker: "HIGH CONTRAST · DARK",
+    headline: "Why 80% of Shorts lose viewers at 0:29",
+    caption: "INFINITE LOOP",
+    cardRows: [["Retention", "114%"], ["Loudness", "-14.0 LUFS"]],
+    swatches: ["#0A0D12", "#1A2433", "#5CCBEF", "#F8FAFC"],
+    bestFor: "Hot takes, teardowns, technical demos",
+    pacing: "Fast cuts · 2–3s visual shifts",
+    exportSpec: "1080×1920 · 30fps · -14 LUFS",
+  },
+  {
+    key: "linen",
+    name: "Linen",
+    tag: "tw-tag-amber",
+    dot: "#B8A98E",
+    stageClass: "stage-linen",
+    kicker: "EDITORIAL · WARM PAPER",
+    headline: "Batch 10 Shorts in 20 minutes flat",
+    caption: "CREATOR SYSTEM",
+    cardRows: [["Takes", "10 scripts"], ["Setup", "1 lighting pass"]],
+    swatches: ["#F6F1E7", "#EDE4D4", "#B45309", "#1F1B16"],
+    bestFor: "Frameworks, playbooks, founder stories",
+    pacing: "Measured · crisp typographic cards",
+    exportSpec: "1080×1920 · 30fps · -14 LUFS",
+  },
+  {
+    key: "pearl",
+    name: "Pearl",
+    tag: "tw-tag-blue",
+    dot: "#94A3B8",
+    stageClass: "stage-pearl",
+    kicker: "CLEAN STUDIO · LIGHT",
+    headline: "Stop reading wide teleprompter lines",
+    caption: "EYE LINE LOCKED",
+    cardRows: [["Column", "Narrow 640px"], ["Cues", "Color-separated"]],
+    swatches: ["#FFFFFF", "#F1F5F9", "#0B5C7A", "#0F172A"],
+    bestFor: "UI walkthroughs, product launches, tutorials",
+    pacing: "Clean reveals · screen-first framing",
+    exportSpec: "1080×1920 · 30fps · -14 LUFS",
+  },
+];
+
+let defaultStyle = "onyx";
+let saving = false;
+
+function toast(msg, kind = "ok") {
+  const stack = document.getElementById("toastStack");
+  const el = document.createElement("div");
+  el.className = `tw-toast ${kind === "err" ? "is-err" : ""}`;
+  el.innerHTML = `<span class="tw-toast-icon">${ICONS.check}</span><span class="tw-toast-msg">${msg}</span><span class="tw-toast-bar"></span>`;
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+function syncThemeBtn() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const btn = document.getElementById("themeBtn");
+  btn.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+  btn.title = isDark ? "Switch to Light mode" : "Switch to Dark mode";
+}
+syncThemeBtn();
+document.getElementById("themeBtn").onclick = () => {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("shorts_studio_theme", next);
+  syncThemeBtn();
+};
+
+function render() {
+  const activeObj = STYLES.find(s => s.key === defaultStyle) || STYLES[0];
+  document.getElementById("defaultBadge").textContent = `Default: ${activeObj.name}`;
+
+  const grid = document.getElementById("stylesGrid");
+  grid.innerHTML = STYLES.map(s => {
+    const isDef = s.key === defaultStyle;
+    return `
+      <article class="style-col ${isDef ? "is-default" : ""}">
+        <div class="style-hdr">
+          <div class="style-title-wrap">
+            <span class="tw-tag ${s.tag}"><span class="tw-tag-dot" style="background:${s.dot};"></span>${s.name}</span>
+          </div>
+          ${isDef ? `<span class="tw-tag tw-tag-teal">Default</span>` : ""}
+        </div>
+
+        <div class="stage-wrap">
+          <div class="stage-916 ${s.stageClass}" aria-label="${s.name} 9:16 preview">
+            <div>
+              <div class="st-kicker">${s.kicker}</div>
+              <div class="st-headline">${s.headline}</div>
+              <div class="st-accent-bar"></div>
+            </div>
+            <div class="st-card">
+              ${s.cardRows.map(([k, v]) => `<div class="st-card-row"><span style="opacity:0.7;">${k}</span><strong>${v}</strong></div>`).join("")}
+            </div>
+            <div class="st-caption-zone">
+              <span class="st-caption">${s.caption}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="spec-list">
+          <div class="spec-row">
+            <span class="spec-lbl">Palette</span>
+            <span class="swatch-row">${s.swatches.map(c => `<span class="swatch" style="background:${c};" title="${c}"></span>`).join("")}</span>
+          </div>
+          <div class="spec-row"><span class="spec-lbl">Best for</span><span class="spec-val">${s.bestFor}</span></div>
+          <div class="spec-row"><span class="spec-lbl">Pacing</span><span class="spec-val">${s.pacing}</span></div>
+          <div class="spec-row"><span class="spec-lbl">Output</span><span class="spec-val">${s.exportSpec}</span></div>
+        </div>
+
+        <div class="style-ftr">
+          <span style="font-size:11.5px;color:var(--text-muted);">Key: <code>${s.key}</code></span>
+          <button type="button" class="tw-btn tw-btn-sm ${isDef ? "tw-btn-active" : ""}" data-pick-default="${s.key}" ${isDef ? "disabled" : ""}>${isDef ? "Active Default" : "Set as Default"}</button>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  grid.querySelectorAll("[data-pick-default]").forEach(btn => {
+    btn.onclick = async () => {
+      if (saving) return;
+      saving = true;
+      const key = btn.dataset.pickDefault;
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="tw-spinner"></span><span>Saving</span>`;
+      try {
+        const r = await fetch("/api/style-picks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ picks: { default_style: key }, skin_previewed: key }),
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        defaultStyle = key;
+        render();
+        toast(`Default house style set to ${key.charAt(0).toUpperCase() + key.slice(1)}`);
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        toast("Save failed: " + err.message, "err");
+      } finally {
+        saving = false;
+      }
+    };
+  });
+}
+
+(async () => {
+  try {
+    const r = await fetch("/api/style-picks");
+    if (r.ok) {
+      const d = await r.json();
+      if (d?.picks?.default_style) defaultStyle = d.picks.default_style;
+      else if (d?.skin_previewed) defaultStyle = d.skin_previewed;
+    }
+  } catch {}
+  render();
+})();
+</script>
+</body>
+</html>

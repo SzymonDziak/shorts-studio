@@ -1,0 +1,4725 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shorts Studio · Library</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A1227'/%3E%3Crect x='9.5' y='6' width='13' height='20' rx='2.5' fill='none' stroke='%23ffffff' stroke-width='2.1'/%3E%3Cpolygon points='14.2,12.2 20,16 14.2,19.8' fill='%235CCBEF'/%3E%3C/svg%3E">
+<script>
+(function(){
+  var t = localStorage.getItem("shorts_studio_theme") || "light";
+  document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+})();
+</script>
+<link rel="stylesheet" href="/twenty.css">
+<style>
+  :root { --tp-scale: 1.05; }
+  html, body { height: 100%; overflow: hidden; }
+
+  .studio-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg-canvas);
+  }
+
+  /* Quiet-zero inline KPI strip inside topbar */
+  .kpi-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    padding: 0;
+  }
+  .kpi-item {
+    height: 26px;
+    padding: 0 5px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+  }
+  .kpi-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .kpi-item.active {
+    background: var(--bg-active);
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+  .kpi-num {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-item.is-zero .kpi-num {
+    color: var(--text-quiet-zero);
+    font-weight: 400;
+  }
+  .kpi-lbl { color: var(--text-muted); font-weight: 400; }
+  .kpi-item.active .kpi-lbl { color: var(--text-primary); }
+
+  /* Workspace Body: Left Rail + Main Table + Docked Detail Drawer */
+  .studio-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── Subtle Left Views Rail (#FAFAFA / #141414) ── */
+  .left-rail {
+    width: 212px;
+    flex-shrink: 0;
+    background: var(--bg-rail);
+    border-right: 1px solid var(--border-sep);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    transition: width 150ms ease, border-color 150ms ease;
+  }
+  .left-rail.collapsed {
+    width: 0;
+    border-right-color: transparent;
+  }
+  .rail-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .rail-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 0 8px 4px;
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .rail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .rail-item {
+    height: 28px;
+    padding: 0 8px;
+    border: none;
+    border-radius: var(--r-nav);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.1s ease, color 0.1s ease;
+  }
+  .rail-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .rail-item.active {
+    background: var(--bg-active);
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+  .rail-item-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .rail-item-left svg { width: 14px; height: 14px; color: var(--text-muted); flex-shrink: 0; }
+  .rail-item.active .rail-item-left svg { color: var(--text-primary); }
+  .rail-item-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rail-count {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .rail-count.is-zero { color: var(--text-quiet-zero); }
+  .rail-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .rail-footer {
+    padding: 8px 12px;
+    border-top: 1px solid var(--border-sep);
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .rail-shortcuts {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .rail-shortcuts span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* ── Main Center Column (Filter Bar + Frameless Spreadsheet Table) ── */
+  .table-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-canvas);
+  }
+
+  /* Filter & Bulk Action Bar (40px flat) */
+  .filter-bar {
+    min-height: 40px;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border-sep);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--bg-canvas);
+    flex-shrink: 0;
+  }
+  .filter-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1;
+  }
+  .search-wrap {
+    position: relative;
+    width: 210px;
+    min-width: 150px;
+    flex-shrink: 1;
+  }
+  .search-wrap svg.search-ic {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .search-wrap input {
+    width: 100%;
+    height: 28px;
+    padding: 0 28px 0 28px;
+    font-size: 12.5px;
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--border-ctrl);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.1s ease;
+  }
+  .search-wrap input:hover { border-color: var(--border-strong); }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-hint {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .search-clear {
+    position: absolute;
+    right: 5px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 4px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .search-clear:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .search-wrap.has-val .search-hint { display: none; }
+  .search-wrap.has-val .search-clear { display: inline-flex; }
+
+  .chips-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .filter-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .count-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Bulk bar inside filter-bar */
+  .bulk-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+  }
+  .filter-bar.is-bulk .filter-left,
+  .filter-bar.is-bulk .filter-right { display: none; }
+  .filter-bar.is-bulk .bulk-bar { display: flex; }
+  .bulk-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* ── Frameless Twenty Spreadsheet Table ── */
+  .table-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: var(--bg-canvas);
+  }
+  table.rec-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    min-width: 1054px;
+  }
+  table.rec-table th,
+  table.rec-table td {
+    height: 34px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border-sep);
+    border-right: 1px solid var(--border-sep);
+    vertical-align: middle;
+    text-align: left;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  table.rec-table th:last-child,
+  table.rec-table td:last-child { border-right: none; }
+
+  table.rec-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    height: 32px;
+    background: var(--bg-canvas);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border-ctrl);
+    user-select: none;
+  }
+  table.rec-table thead th.sortable {
+    cursor: pointer;
+    transition: background 0.1s ease, color 0.1s ease;
+  }
+  table.rec-table thead th.sortable:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+  .th-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+  }
+  .th-inner svg { width: 13px; height: 13px; color: var(--text-subtle); flex-shrink: 0; }
+  .th-sort-arrow { color: var(--accent); font-size: 11px; font-weight: 600; }
+
+  /* Sticky left columns: Checkbox (34px) + # & Title (228px) */
+  table.rec-table th.col-chk,
+  table.rec-table td.col-chk {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    width: 34px;
+    padding: 0;
+    text-align: center;
+    background: var(--bg-canvas);
+  }
+  table.rec-table thead th.col-chk { z-index: 15; }
+
+  table.rec-table th.col-title,
+  table.rec-table td.col-title {
+    position: sticky;
+    left: 34px;
+    z-index: 10;
+    width: 224px;
+    background: var(--bg-canvas);
+    border-right: 1px solid var(--border-ctrl);
+  }
+  table.rec-table thead th.col-title { z-index: 15; }
+
+  table.rec-table tbody tr {
+    cursor: pointer;
+    transition: background 75ms ease, opacity 120ms ease;
+  }
+  table.rec-table tbody tr.is-busy {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  table.rec-table tbody tr:hover td { background: var(--bg-hover); }
+  /* Solid base behind sticky cells so scrolled content doesn't bleed through */
+  table.rec-table tbody tr:hover td.col-chk,
+  table.rec-table tbody tr:hover td.col-title {
+    background: color-mix(in srgb, var(--bg-canvas) 96%, var(--text-primary) 4%);
+  }
+  table.rec-table tbody tr.is-selected td {
+    background: var(--bg-selected);
+  }
+  table.rec-table tbody tr.is-selected td.col-chk,
+  table.rec-table tbody tr.is-selected td.col-title {
+    background: color-mix(in srgb, var(--bg-canvas) 92%, var(--accent) 8%);
+  }
+  table.rec-table tbody tr.is-selected td.col-chk {
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  .chk-box {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    vertical-align: middle;
+  }
+
+  .title-cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+  .title-main {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .row-num {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    min-width: 24px;
+    flex-shrink: 0;
+  }
+  .row-title-txt {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row-hover-act {
+    opacity: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+    transition: opacity 75ms ease;
+  }
+  table.rec-table tbody tr:hover .row-hover-act,
+  table.rec-table tbody tr.is-selected .row-hover-act,
+  table.rec-table tbody tr:focus-within .row-hover-act {
+    opacity: 1;
+  }
+  .row-mini-btn {
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border-ctrl);
+    background: var(--bg-canvas);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .row-mini-btn svg { width: 12px; height: 12px; }
+  .row-mini-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .cell-muted { color: var(--text-secondary); font-size: 12.5px; }
+  .cell-none { color: var(--text-muted); font-size: 12px; }
+  .cell-empty { color: var(--text-quiet-zero); font-size: 12px; }
+  .cell-num {
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+  .cell-num-sub { color: var(--text-muted); font-size: 11.5px; margin-left: 4px; }
+  .cell-ts {
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .cell-ts.is-recent {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+  .cell-ts-sub {
+    color: var(--text-muted);
+    font-size: 11px;
+    margin-left: 5px;
+    font-weight: 400;
+  }
+
+  /* Drawer Activity Tab */
+  .act-milestones {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .act-mile {
+    border: 1px solid var(--border-sep);
+    background: var(--bg-rail);
+    border-radius: var(--r-tag);
+    padding: 6px 8px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color 0.1s ease, background 0.1s ease;
+  }
+  .act-mile:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+  }
+  .act-mile.is-active {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+  }
+  .act-mile-lbl {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .act-mile-val {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .act-mile-val.is-none {
+    color: var(--text-quiet-zero);
+    font-weight: 400;
+  }
+
+  .act-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .act-list {
+    border-top: 1px solid var(--border-sep);
+  }
+  .act-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 9px 2px;
+    border-bottom: 1px solid var(--border-sep);
+  }
+  .act-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    margin-top: 5px;
+    flex-shrink: 0;
+  }
+  .act-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .act-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .act-sum-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .act-sum {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .act-time {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .act-detail {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+    word-break: break-word;
+  }
+  .prop-ts-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .prop-ts-main {
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Global Activity Log Feed View */
+  .activity-view {
+    flex: 1;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-canvas);
+  }
+  .activity-view.open { display: flex; }
+  .table-scroll.is-hidden { display: none; }
+
+  .act-feed-bar {
+    min-height: 38px;
+    padding: 5px 12px;
+    border-bottom: 1px solid var(--border-sep);
+    background: var(--bg-rail);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .act-feed-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+  table.act-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    min-width: 820px;
+  }
+  table.act-table th,
+  table.act-table td {
+    height: 34px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border-sep);
+    border-right: 1px solid var(--border-sep);
+    vertical-align: middle;
+    text-align: left;
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  table.act-table th:last-child,
+  table.act-table td:last-child { border-right: none; }
+  table.act-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    height: 32px;
+    background: var(--bg-canvas);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border-ctrl);
+    user-select: none;
+  }
+  table.act-table tbody tr {
+    cursor: pointer;
+    transition: background 75ms ease;
+  }
+  table.act-table tbody tr:hover td { background: var(--bg-hover); }
+  table.act-table tbody tr.is-selected td { background: var(--bg-selected); }
+  .act-feed-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .act-feed-cell .act-sum {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .act-trans {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .ctx-sort-btn {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    border-radius: var(--r-tag);
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ctx-sort-btn:hover { filter: brightness(0.95); }
+  [data-theme="dark"] .ctx-sort-btn:hover { filter: brightness(1.12); }
+
+  .plat-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .plat-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--border-ctrl);
+  }
+  .plat-dot.on { background: var(--tag-green-ink); }
+  .plat-ratio {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    margin-left: 4px;
+  }
+
+  /* Table empty & skeleton states */
+  .empty-state {
+    padding: 56px 24px;
+    text-align: center;
+    max-width: 380px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .empty-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-ctrl);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .empty-state h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .empty-state p {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .skel-bone {
+    height: 12px;
+    border-radius: 4px;
+    background: var(--bg-subtle);
+    display: inline-block;
+  }
+
+  /* ── Right Record Detail Drawer (Twenty Side Panel, Resizable) ── */
+  .drawer-resizer {
+    width: 4px;
+    flex-shrink: 0;
+    cursor: col-resize;
+    background: transparent;
+    border-left: 1px solid var(--border-ctrl);
+    transition: background 120ms ease;
+    display: none;
+  }
+  .drawer-resizer:hover,
+  .drawer-resizer.dragging { background: var(--accent-soft); border-left-color: var(--accent); }
+  .drawer-resizer.open { display: block; }
+
+  .detail-drawer {
+    width: 560px;
+    min-width: 430px;
+    max-width: 760px;
+    flex-shrink: 0;
+    background: var(--bg-canvas);
+    display: none;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .detail-drawer.open { display: flex; }
+
+  .drawer-hdr {
+    height: 48px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border-sep);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .drawer-hdr-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+  .drawer-id {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .drawer-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .drawer-hdr-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Inline Twenty Property Rows */
+  .prop-sheet {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border-sep);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-shrink: 0;
+    background: var(--bg-canvas);
+  }
+  .prop-row {
+    min-height: 30px;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+  }
+  .prop-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .prop-label svg { width: 14px; height: 14px; color: var(--text-subtle); flex-shrink: 0; }
+  .prop-val {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+  .prop-val-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .prop-inline-btn {
+    height: 26px;
+    padding: 0 6px;
+    margin-left: -6px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    max-width: 100%;
+    transition: background 0.1s ease, border-color 0.1s ease;
+  }
+  .prop-inline-btn:hover { background: var(--bg-hover); border-color: var(--border-ctrl); }
+
+  .geo-pill {
+    background: var(--seo-bg);
+    color: var(--seo-ink);
+    border-bottom: 1.5px solid var(--seo-border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .notes-inline {
+    width: 100%;
+    min-height: 26px;
+    max-height: 76px;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 12.5px;
+    line-height: 1.4;
+    resize: none;
+    outline: none;
+    transition: background 0.1s ease, border-color 0.1s ease;
+  }
+  .notes-inline::placeholder { color: var(--text-muted); }
+  .notes-inline:hover { background: var(--bg-hover); }
+  .notes-inline:focus {
+    background: var(--bg-input);
+    border-color: var(--accent);
+    resize: vertical;
+  }
+  .save-pill {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .save-pill.saved { color: var(--tag-green-ink); }
+
+  /* Drawer Tabs */
+  .drawer-tabs {
+    height: 36px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border-sep);
+    display: flex;
+    align-items: stretch;
+    gap: 16px;
+    flex-shrink: 0;
+    background: var(--bg-canvas);
+  }
+  .drawer-tab {
+    border: none;
+    background: transparent;
+    padding: 0 2px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.1s ease;
+  }
+  .drawer-tab:hover { color: var(--text-primary); }
+  .drawer-tab.active {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .drawer-tab.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+  .tab-count {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 0 5px;
+    height: 17px;
+    line-height: 17px;
+    border-radius: 4px;
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .tab-count.is-zero { color: var(--text-quiet-zero); }
+
+  /* Drawer Scroll Body */
+  .drawer-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 16px 32px;
+  }
+
+  /* Spoken Beats (flat hairline separated, zero cards) */
+  .ocr-strip {
+    padding: 10px 12px;
+    border-radius: var(--r-tag);
+    background: var(--bg-rail);
+    border: 1px solid var(--border-sep);
+    border-left: 2px solid var(--accent);
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .ocr-strip-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ocr-code {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    color: var(--text-primary);
+    background: var(--bg-active);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .beat-sec {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-sep);
+  }
+  .beat-sec:first-of-type { padding-top: 2px; }
+  .beat-sec:last-of-type { border-bottom: none; }
+  .beat-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .beat-dot { width: 6px; height: 6px; border-radius: 2px; flex-shrink: 0; }
+  .beat-hook .beat-dot { background: var(--tag-amber-ink); }
+  .beat-value .beat-dot { background: var(--tag-green-ink); }
+  .beat-cta .beat-dot { background: var(--accent); }
+  .beat-close .beat-dot { background: var(--tag-purple-ink); }
+
+  .beat-sec p {
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.62;
+    color: var(--text-primary);
+  }
+  .beat-sec p:last-child { margin-bottom: 0; }
+  mark.seo {
+    background: var(--seo-bg);
+    color: var(--seo-ink);
+    border-bottom: 1.5px solid var(--seo-border);
+    padding: 0 4px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  .stage-cue {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 4px;
+    background: var(--bg-rail);
+    border: 1px solid var(--border-sep);
+    border-left: 2px solid var(--border-strong);
+    font-size: 12px;
+    font-style: italic;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+  .stage-cue-tag {
+    display: inline-block;
+    font-style: normal;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-right: 6px;
+  }
+
+  .plan-note-box {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-sep);
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .plan-note-box strong { color: var(--text-primary); font-weight: 600; }
+
+  .script-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .sec-kicker {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* Video & Takes Tab */
+  .media-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .video-stage {
+    background: #101216;
+    border: 1px solid var(--border-ctrl);
+    border-radius: var(--r-ctrl);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    max-height: 410px;
+  }
+  .video-stage video {
+    width: 100%;
+    max-height: 410px;
+    display: block;
+    background: #101216;
+  }
+  .video-stage img {
+    width: 100%;
+    max-height: 410px;
+    object-fit: contain;
+    display: block;
+  }
+  .video-empty {
+    padding: 36px 20px;
+    text-align: center;
+    color: #9CA3AF;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .file-meta-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: var(--r-tag);
+    background: var(--bg-rail);
+    border: 1px solid var(--border-sep);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .file-meta-name {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .file-meta-sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+
+  .edit-versions {
+    margin-top: 10px;
+    border: 1px solid var(--border-sep);
+    border-radius: var(--r-tag);
+    overflow: hidden;
+  }
+  .edit-ver-row {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid var(--border-sep);
+    background: var(--bg-canvas);
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.1s ease;
+  }
+  .edit-ver-row:last-child { border-bottom: none; }
+  .edit-ver-row:hover { background: var(--bg-hover); }
+  .edit-ver-row.active { background: var(--bg-selected); }
+  .edit-ver-main { min-width: 0; flex: 1; }
+  .edit-ver-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .edit-ver-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .attach-sec {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-sep);
+  }
+  .dropzone {
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--r-ctrl);
+    padding: 14px 12px;
+    text-align: center;
+    background: var(--bg-rail);
+    cursor: pointer;
+    transition: border-color 0.1s ease, background 0.1s ease;
+    margin-top: 8px;
+  }
+  .dropzone:hover, .dropzone.over {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .dropzone.is-busy {
+    pointer-events: none;
+    opacity: 0.72;
+  }
+  .dropzone-title { font-size: 12.5px; font-weight: 500; color: var(--text-primary); }
+  .dropzone-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .rec-list {
+    margin-top: 10px;
+    border: 1px solid var(--border-sep);
+    border-radius: var(--r-tag);
+    max-height: 210px;
+    overflow-y: auto;
+  }
+  .rec-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border-sep);
+    font-size: 12px;
+  }
+  .rec-row:last-child { border-bottom: none; }
+  .rec-row:hover { background: var(--bg-hover); }
+  .rec-info { min-width: 0; flex: 1; }
+  .rec-name {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rec-sub { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+  /* Publishing Tab */
+  .plat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin: 8px 0 16px;
+  }
+  .plat-row {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: var(--r-tag);
+    border: 1px solid var(--border-ctrl);
+    background: var(--bg-canvas);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.1s ease, border-color 0.1s ease;
+  }
+  .plat-row:hover { background: var(--bg-hover); }
+  .plat-row.on {
+    background: var(--tag-green-bg);
+    border-color: transparent;
+    color: var(--tag-green-ink);
+  }
+  .plat-row.is-busy {
+    opacity: 0.72;
+    pointer-events: none;
+  }
+  .plat-row-left { display: inline-flex; align-items: center; gap: 7px; }
+  .plat-row input { width: 14px; height: 14px; accent-color: var(--tag-green-ink); margin: 0; cursor: pointer; }
+
+  .copy-block {
+    border: 1px solid var(--border-sep);
+    border-radius: var(--r-tag);
+    background: var(--bg-rail);
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .copy-block-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .copy-block-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .copy-block-body {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-primary);
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  /* ── Best-in-Class One-Take Teleprompter Overlay ── */
+  .tp-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    background: #111317;
+    color: #F3F4F6;
+    display: none;
+    flex-direction: column;
+  }
+  .tp-overlay.open { display: flex; }
+  .tp-overlay.tp-light {
+    background: #FFFFFF;
+    color: #1F2328;
+  }
+
+  .tp-topbar {
+    height: 48px;
+    padding: 0 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    background: rgba(17, 19, 23, 0.94);
+  }
+  .tp-overlay.tp-light .tp-topbar {
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom-color: #EBEBEB;
+  }
+  .tp-meta-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .tp-title {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tp-sub {
+    font-size: 12px;
+    color: #9CA3AF;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tp-overlay.tp-light .tp-sub { color: #666666; }
+
+  .tp-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .tp-overlay #tpCounter {
+    background: rgba(56, 189, 248, 0.16);
+    color: #7DD3FC;
+  }
+  .tp-overlay.tp-light #tpCounter {
+    background: #E6F4F8;
+    color: #0B5C7A;
+  }
+
+  .tp-btn {
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #E5E7EB;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.1s ease, border-color 0.1s ease;
+  }
+  .tp-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.25); }
+  .tp-btn.on { background: rgba(92, 203, 239, 0.18); border-color: rgba(92, 203, 239, 0.5); color: #7DD3FC; }
+  .tp-btn-primary {
+    background: #0B5C7A;
+    border-color: #0B5C7A;
+    color: #FFFFFF;
+  }
+  .tp-btn-primary:hover:not(:disabled) { background: #0E7095; border-color: #0E7095; }
+  .tp-btn-green {
+    background: #1B6B42;
+    border-color: #1B6B42;
+    color: #FFFFFF;
+  }
+  .tp-btn-green:hover:not(:disabled) { background: #218250; border-color: #218250; }
+
+  .tp-overlay.tp-light .tp-btn {
+    border-color: #E2E2E2;
+    background: #FAFAFA;
+    color: #333333;
+  }
+  .tp-overlay.tp-light .tp-btn:hover:not(:disabled) { background: #F0F0F0; }
+  .tp-overlay.tp-light .tp-btn.on { background: rgba(11, 92, 122, 0.1); border-color: rgba(11, 92, 122, 0.35); color: #0B5C7A; }
+  .tp-overlay.tp-light .tp-btn-primary { background: #0B5C7A; border-color: #0B5C7A; color: #FFFFFF; }
+  .tp-overlay.tp-light .tp-btn-green { background: #308052; border-color: #308052; color: #FFFFFF; }
+
+  .tp-stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow-y: auto;
+    outline: none;
+    overscroll-behavior: contain;
+  }
+  /* Subtle eye-line focus guide right below webcam lens */
+  .tp-guide {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: calc(48px + clamp(24px, 12vh, 108px));
+    height: clamp(68px, calc(42px * var(--tp-scale) + 24px), 150px);
+    pointer-events: none;
+    border-top: 1px solid rgba(92, 203, 239, 0.22);
+    border-bottom: 1px solid rgba(92, 203, 239, 0.22);
+    background: linear-gradient(180deg, rgba(92, 203, 239, 0.045), rgba(92, 203, 239, 0.02));
+    z-index: 2;
+    display: none;
+  }
+  .tp-overlay.show-guide .tp-guide { display: block; }
+  .tp-overlay.tp-light .tp-guide {
+    border-color: rgba(11, 92, 122, 0.22);
+    background: rgba(11, 92, 122, 0.035);
+  }
+  .tp-guide-caret {
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: rgba(92, 203, 239, 0.65);
+    letter-spacing: 0.06em;
+  }
+  .tp-overlay.tp-light .tp-guide-caret { color: rgba(11, 92, 122, 0.65); }
+
+  .tp-body {
+    max-width: 820px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: clamp(24px, 12vh, 108px) 36px calc(100vh - 160px);
+    position: relative;
+    z-index: 3;
+  }
+  .tp-overlay.is-mirror .tp-body { transform: scaleX(-1); }
+
+  .tp-ocr-whisper {
+    margin-bottom: 24px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 13px;
+    color: #9CA3AF;
+    line-height: 1.45;
+  }
+  .tp-overlay.tp-light .tp-ocr-whisper {
+    background: #FAFAFA;
+    border-color: #EBEBEB;
+    color: #666666;
+  }
+  .tp-ocr-whisper strong {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #9CA3AF;
+    margin-right: 8px;
+  }
+  .tp-overlay .ocr-code {
+    color: #E5E7EB;
+    background: rgba(255, 255, 255, 0.09);
+  }
+  .tp-overlay.tp-light .ocr-code {
+    color: #1F2328;
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  .tp-beat {
+    margin-bottom: 28px;
+    padding-left: 18px;
+    border-left: 2px solid rgba(255, 255, 255, 0.14);
+  }
+  .tp-overlay.tp-light .tp-beat { border-left-color: #E5E7EB; }
+  .tp-beat.beat-hook { border-left-color: #F59E0B; }
+  .tp-beat.beat-value { border-left-color: #34D399; }
+  .tp-beat.beat-cta { border-left-color: #5CCBEF; }
+  .tp-beat.beat-close { border-left-color: #A78BFA; }
+
+  .tp-beat-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8A93A2;
+    margin-bottom: 8px;
+  }
+  .tp-overlay.tp-light .tp-beat-lbl { color: #737373; }
+  .tp-beat p {
+    margin: 0 0 16px;
+    font-size: calc(28px * var(--tp-scale));
+    line-height: 1.5;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+  .tp-beat p:last-child { margin-bottom: 0; }
+  .tp-beat mark.seo {
+    background: rgba(245, 158, 11, 0.22);
+    color: #FDE68A;
+    border-bottom: 2px solid #F59E0B;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .tp-overlay.tp-light .tp-beat mark.seo {
+    background: #FEF3C7;
+    color: #78350F;
+    border-bottom-color: #D97706;
+  }
+  .tp-cue {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    font-size: 14px;
+    font-style: italic;
+    color: #9CA3AF;
+    line-height: 1.5;
+  }
+  .tp-overlay.tp-light .tp-cue {
+    background: #F7F7F7;
+    border-color: #D4D4D4;
+    color: #666666;
+  }
+  .tp-cue-badge {
+    display: inline-block;
+    font-style: normal;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #CBD5E1;
+    margin-right: 8px;
+  }
+  .tp-overlay.tp-light .tp-cue-badge {
+    background: #EBEBEB;
+    color: #52525B;
+  }
+
+  .tp-footer {
+    min-height: 54px;
+    height: auto;
+    padding: 8px 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(17, 19, 23, 0.96);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .tp-overlay.tp-light .tp-footer {
+    background: #FAFAFA;
+    border-top-color: #EBEBEB;
+  }
+  .tp-hints {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 11.5px;
+    color: #8A93A2;
+    flex-wrap: wrap;
+  }
+  .tp-hints kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #D1D5DB;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    margin-right: 4px;
+  }
+  .tp-overlay.tp-light .tp-hints kbd {
+    border-color: #DEDEDE;
+    background: #FFFFFF;
+    color: #333333;
+  }
+  .tp-latest-hint {
+    font-size: 11.5px;
+    color: #9CA3AF;
+    font-family: var(--font-mono);
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tp-overlay.tp-light .tp-latest-hint { color: #666666; }
+
+  .field-error {
+    font-size: 11.5px;
+    color: var(--tag-red-ink);
+    margin-top: 4px;
+    display: none;
+  }
+  .field-error.show { display: block; }
+
+  @media (max-width: 1360px) {
+    #topTpBtn .tw-kbd { display: none; }
+    .kpi-item.is-zero { display: none; }
+    .tw-nav-item { padding: 0 7px; }
+  }
+  @media (max-width: 1120px) {
+    .kpi-inline { display: none; }
+  }
+  @media (max-width: 900px) {
+    .left-rail { display: none; }
+    .detail-drawer { position: fixed; right: 0; top: 44px; bottom: 0; z-index: 50; width: 100%; max-width: 560px; box-shadow: var(--shadow-float); }
+    .drawer-resizer { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="studio-shell">
+  <!-- Unified 44px Twenty Topbar -->
+  <header class="tw-topbar">
+    <div class="tw-topbar-left">
+      <button class="tw-btn tw-btn-ghost tw-btn-icon" id="railToggleBtn" title="Toggle sidebar ([)" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+      </button>
+      <a class="tw-brand" href="/">
+        <span class="tw-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="3" width="12" height="18" rx="2.5" stroke="#ffffff" stroke-width="2"/><polygon points="10.2,9 15.5,12 10.2,15" fill="#5CCBEF"/></svg>
+        </span>
+        <span class="tw-brand-name">Shorts Studio</span>
+      </a>
+      <span class="tw-vdiv" aria-hidden="true"></span>
+      <nav class="tw-nav" aria-label="Shorts Studio views">
+        <a class="tw-nav-item active" href="/" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18"/><path d="M3 10h18"/><path d="M3 15h18"/><path d="M3 20h18"/></svg>
+          <span>Library</span>
+        </a>
+        <a class="tw-nav-item" href="/styles">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Styles</span>
+        </a>
+
+      </nav>
+    </div>
+
+    <div class="tw-topbar-right">
+      <div class="kpi-inline" id="kpiStrip" aria-label="Pipeline summary"></div>
+      <span class="tw-vdiv" aria-hidden="true"></span>
+      <button class="tw-btn tw-btn-ghost tw-btn-icon" id="refreshBtn" title="Refresh scripts & recordings" aria-label="Refresh library">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+      <button class="tw-btn" id="topTpBtn" title="Launch One-Take Teleprompter (T)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span>Teleprompter</span>
+        <span class="tw-kbd">T</span>
+      </button>
+      <button class="tw-btn tw-btn-primary" id="newScriptBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>New Script</span>
+      </button>
+      <button class="tw-btn tw-btn-ghost tw-btn-icon" id="themeBtn" title="Toggle Light / Dark theme" aria-label="Toggle theme"></button>
+    </div>
+  </header>
+
+  <div class="studio-body">
+    <!-- Subtle #FAFAFA Twenty Left Views Rail -->
+    <aside class="left-rail" id="leftRail" aria-label="Script views">
+      <div class="rail-scroll">
+        <div>
+          <div class="rail-group-title"><span>Pipeline</span></div>
+          <div class="rail-list" id="railStatuses"></div>
+        </div>
+        <div>
+          <div class="rail-group-title"><span>Activity</span></div>
+          <div class="rail-list" id="railActivity"></div>
+        </div>
+        <div>
+          <div class="rail-group-title"><span>Series</span></div>
+          <div class="rail-list" id="railSeries"></div>
+        </div>
+        <div>
+          <div class="rail-group-title"><span>Assets</span></div>
+          <div class="rail-list" id="railAssets"></div>
+        </div>
+      </div>
+      <div class="rail-footer">
+        <div id="railRecMeta" class="tabular">Recordings: checking…</div>
+        <div class="rail-shortcuts">
+          <span><span class="tw-kbd">/</span>Search</span>
+          <span><span class="tw-kbd">T</span>Prompter</span>
+          <span><span class="tw-kbd">[</span>Rail</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Center Spreadsheet Area -->
+    <main class="table-col">
+      <!-- + Filter Bar & Applied Chips / Bulk Bar -->
+      <div class="filter-bar" id="filterBar">
+        <div class="filter-left">
+          <div class="search-wrap" id="searchWrap">
+            <svg class="search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="searchInput" type="text" placeholder="Search scripts, hooks, #…" autocomplete="off" aria-label="Search scripts">
+            <span class="tw-kbd search-hint">/</span>
+            <button class="search-clear" id="searchClearBtn" aria-label="Clear search" title="Clear search">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <button class="tw-btn" id="addFilterBtn" aria-haspopup="menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+            <span>+ Filter</span>
+          </button>
+          <div class="chips-wrap" id="filterChips"></div>
+          <button class="tw-btn tw-btn-ghost tw-btn-sm" id="resetFiltersBtn" style="display:none;">Reset</button>
+        </div>
+
+        <div class="filter-right">
+          <div class="tw-seg" id="viewModeSeg" role="tablist" aria-label="View mode">
+            <button type="button" role="tab" aria-selected="true" class="active" data-vmode="table">Scripts</button>
+            <button type="button" role="tab" aria-selected="false" data-vmode="activity">Activity</button>
+          </div>
+          <button class="tw-btn tw-btn-ghost tw-btn-sm" id="sortMenuBtn" aria-haspopup="menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4-4 4 4"/><path d="M7 4v16"/><path d="M21 16l-4 4-4-4"/><path d="M17 20V4"/></svg>
+            <span id="sortLabel">Sort: # ↑</span>
+          </button>
+          <span class="count-meta" id="resultCount" style="display:none;"></span>
+        </div>
+
+        <!-- Bulk Action Bar (replaces filter bar when >=1 row checked) -->
+        <div class="bulk-bar" id="bulkBar">
+          <div class="bulk-left">
+            <span class="tw-tag tw-tag-teal" id="bulkCountTag">0 selected</span>
+            <button class="tw-btn tw-btn-sm" id="bulkStatusBtn">Set Status</button>
+            <button class="tw-btn tw-btn-sm" id="bulkStyleBtn">Set Style</button>
+          </div>
+          <button class="tw-btn tw-btn-ghost tw-btn-sm" id="bulkClearBtn">Clear <span class="tw-kbd" style="margin-left:4px;">Esc</span></button>
+        </div>
+      </div>
+
+      <!-- Frameless Spreadsheet Record Table -->
+      <div class="table-scroll" id="tableScroll">
+        <table class="rec-table" aria-label="Shorts scripts">
+          <thead>
+            <tr>
+              <th class="col-chk"><input type="checkbox" class="chk-box" id="selectAllChk" aria-label="Select all visible scripts"></th>
+              <th class="col-title sortable" data-sort="number">
+                <span class="th-inner"><span># / Script</span><span class="th-sort-arrow" data-arrow="number"></span></span>
+              </th>
+              <th style="width:98px;" class="sortable" data-sort="status">
+                <span class="th-inner"><span>Status</span><span class="th-sort-arrow" data-arrow="status"></span></span>
+              </th>
+              <th style="width:114px;" class="sortable" data-sort="series">
+                <span class="th-inner"><span>Series</span><span class="th-sort-arrow" data-arrow="series"></span></span>
+              </th>
+              <th style="width:82px;" class="sortable" data-sort="style">
+                <span class="th-inner"><span>Style</span><span class="th-sort-arrow" data-arrow="style"></span></span>
+              </th>
+              <th style="width:92px;" class="sortable" data-sort="est_seconds">
+                <span class="th-inner"><span>Length</span><span class="th-sort-arrow" data-arrow="est_seconds"></span></span>
+              </th>
+              <th style="width:86px;" class="sortable" data-sort="raw">
+                <span class="th-inner"><span>Raw Take</span><span class="th-sort-arrow" data-arrow="raw"></span></span>
+              </th>
+              <th style="width:102px;" class="sortable" data-sort="edited">
+                <span class="th-inner"><span>Edited</span><span class="th-sort-arrow" data-arrow="edited"></span></span>
+              </th>
+              <th style="width:92px;" class="sortable" data-sort="platforms">
+                <span class="th-inner"><span>Platforms</span><span class="th-sort-arrow" data-arrow="platforms"></span></span>
+              </th>
+              <th style="width:116px;" class="sortable" data-sort="ts_col" id="thTsCol" title="Sort by timestamp">
+                <span class="th-inner"><span id="thTsLabel">Last Updated</span><span class="th-sort-arrow" id="thTsArrow"></span></span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+        <div id="tableEmpty"></div>
+      </div>
+
+      <!-- Global Activity Log View -->
+      <div class="activity-view" id="activityView" aria-label="Global activity log">
+        <div class="act-feed-bar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="tw-seg" id="actTypeSeg" role="tablist" aria-label="Filter activity by type">
+              <button type="button" role="tab" aria-selected="true" class="active" data-atype="">All</button>
+              <button type="button" role="tab" aria-selected="false" data-atype="created">Added</button>
+              <button type="button" role="tab" aria-selected="false" data-atype="status_changed">Status</button>
+              <button type="button" role="tab" aria-selected="false" data-atype="edited_updated">AI Edits</button>
+              <button type="button" role="tab" aria-selected="false" data-atype="raw">Raw Takes</button>
+              <button type="button" role="tab" aria-selected="false" data-atype="platform_updated">Platforms</button>
+              <button type="button" role="tab" aria-selected="false" data-atype="script_edited">Script</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="tw-btn tw-btn-sm" id="actDirBtn" title="Toggle chronological order">Newest ↓</button>
+            <span class="count-meta" id="actCountMeta">0 events</span>
+          </div>
+        </div>
+        <div class="act-feed-scroll" id="actFeedScroll">
+          <table class="act-table" aria-label="Activity events">
+            <thead>
+              <tr>
+                <th style="width:162px;">Timestamp</th>
+                <th style="width:206px;">Script</th>
+                <th style="width:236px;">Activity</th>
+                <th style="width:162px;">Status</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="actFeedBody"></tbody>
+          </table>
+          <div id="actFeedEmpty"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Draggable Resize Divider + Crisp Right Record Detail Panel -->
+    <div class="drawer-resizer" id="drawerResizer" title="Drag to resize detail panel"></div>
+    <aside class="detail-drawer" id="detailDrawer" aria-label="Script record details"></aside>
+  </div>
+</div>
+
+<!-- Shared Floating Popover Menu -->
+<div class="tw-menu" id="popMenu" role="menu"></div>
+
+<!-- Best-in-Class One-Take Teleprompter Overlay -->
+<div class="tp-overlay show-guide" id="tpOverlay" role="dialog" aria-modal="true" aria-label="One-Take Teleprompter">
+  <div class="tp-topbar">
+    <div class="tp-meta-wrap">
+      <span class="tw-tag tw-tag-teal" id="tpCounter">1 / 1</span>
+      <span class="tp-title" id="tpTitle">Teleprompter</span>
+      <span class="tp-sub" id="tpMeta"></span>
+    </div>
+    <div class="tp-controls">
+      <button class="tp-btn" id="tpFontDown" title="Smaller text (-)">A−</button>
+      <span class="tp-sub" id="tpScaleVal" style="min-width:36px;text-align:center;">105%</span>
+      <button class="tp-btn" id="tpFontUp" title="Larger text (+)">A+</button>
+      <button class="tp-btn on" id="tpGuideBtn" title="Toggle eye-line reading guide (G)">Guide</button>
+      <button class="tp-btn" id="tpMirrorBtn" title="Mirror text for glass rig (M)">Mirror</button>
+      <button class="tp-btn" id="tpThemeBtn" title="Switch teleprompter stage Light / Dark">Paper</button>
+      <button class="tp-btn" id="tpPrev" title="Previous script (←)">← Prev</button>
+      <button class="tp-btn" id="tpNext" title="Next script (→)">Next →</button>
+      <button class="tp-btn tp-btn-primary" id="tpClose" title="Exit teleprompter (Esc)">Exit (Esc)</button>
+    </div>
+  </div>
+  <div class="tp-stage" id="tpStage" tabindex="-1">
+    <div class="tp-guide" id="tpGuide"><span class="tp-guide-caret">EYE LINE</span></div>
+    <div class="tp-body" id="tpBody"></div>
+  </div>
+  <div class="tp-footer">
+    <div class="tp-hints">
+      <span><kbd>↑</kbd><kbd>↓</kbd>Scroll</span>
+      <span><kbd>←</kbd><kbd>→</kbd>Script</span>
+      <span><kbd>+</kbd><kbd>-</kbd>Size</span>
+      <span><kbd>G</kbd>Guide</span>
+      <span><kbd>M</kbd>Mirror</span>
+      <span><kbd>R</kbd>Recorded &amp; Next</span>
+      <span><kbd>A</kbd>Attach Latest &amp; Next</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="tp-latest-hint" id="tpLatestHint" title="Newest unattached recording"></span>
+      <button class="tp-btn" id="tpMarkNextBtn" title="Mark Recorded and advance to next script (R)">Mark Recorded &amp; Next (R)</button>
+      <button class="tp-btn tp-btn-green" id="tpAttachLatestBtn" title="Attach latest unattached take and advance to next script (A)">Attach Latest Take &amp; Next (A)</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Script Modal -->
+<div class="tw-modal-bg" id="newModal" role="dialog" aria-modal="true" aria-labelledby="newModalTitle">
+  <div class="tw-modal">
+    <div class="tw-modal-hdr">
+      <h2 id="newModalTitle">New Script</h2>
+      <button class="tw-btn tw-btn-ghost tw-btn-icon tw-btn-sm" id="nsCloseX" aria-label="Close modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="tw-modal-body">
+      <div class="tw-field-row">
+        <div class="tw-field">
+          <label for="nsTitle">Title *</label>
+          <input class="tw-input" id="nsTitle" style="width:100%;" placeholder="e.g. One-Take Infinite Loop" required>
+          <div class="field-error" id="nsTitleErr">Enter a title or industry to save.</div>
+        </div>
+        <div class="tw-field">
+          <label for="nsSeries">Series</label>
+          <input class="tw-input" id="nsSeries" style="width:100%;" value="Launch Sprint">
+        </div>
+      </div>
+      <div class="tw-field-row">
+        <div class="tw-field">
+          <label for="nsStyle">House Style</label>
+          <select class="tw-select" id="nsStyle" style="width:100%;">
+            <option value="onyx">Onyx</option>
+            <option value="linen">Linen</option>
+            <option value="pearl">Pearl</option>
+          </select>
+        </div>
+        <div class="tw-field">
+          <label for="nsSeo">Key Phrase / SEO Hook</label>
+          <input class="tw-input" id="nsSeo" style="width:100%;" placeholder="e.g. short-form retention hook">
+        </div>
+      </div>
+      <div class="tw-field">
+        <label for="nsOcr">0–3s On-Screen OCR Hook</label>
+        <input class="tw-input" id="nsOcr" style="width:100%;" placeholder="Text shown on screen at 0–3s">
+      </div>
+      <div class="tw-field">
+        <label for="nsHook">Hook</label>
+        <textarea class="tw-textarea" id="nsHook" rows="2"></textarea>
+      </div>
+      <div class="tw-field">
+        <label for="nsValue">Value First</label>
+        <textarea class="tw-textarea" id="nsValue" rows="3"></textarea>
+      </div>
+      <div class="tw-field">
+        <label for="nsCta">Product / CTA Beat</label>
+        <textarea class="tw-textarea" id="nsCta" rows="2"></textarea>
+      </div>
+      <div class="tw-field">
+        <label for="nsClose">Close / One-Take Loop</label>
+        <textarea class="tw-textarea" id="nsClose" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="tw-modal-ftr">
+      <button class="tw-btn tw-btn-md" id="nsCancel">Cancel</button>
+      <button class="tw-btn tw-btn-md tw-btn-primary" id="nsSave">Create Script</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom-right Floating Toast Stack -->
+<div class="tw-toast-stack" id="toastStack" aria-live="polite"></div>
+
+<script>
+const STATUS_META = {
+  ready_to_record: { label: "To Record", tag: "tw-tag-amber", dot: "#D97706", order: 1 },
+  recorded:        { label: "Recorded",  tag: "tw-tag-blue",  dot: "#2563EB", order: 2 },
+  editing:         { label: "Editing",   tag: "tw-tag-purple",dot: "#7C3AED", order: 3 },
+  ready_to_post:   { label: "Ready",     tag: "tw-tag-green", dot: "#308052", order: 4 },
+  posted:          { label: "Posted",    tag: "tw-tag-teal",  dot: "#0B5C7A", order: 5 },
+  draft:           { label: "Draft",     tag: "tw-tag-gray",  dot: "#71717A", order: 6 },
+};
+const STATUS_KEYS = ["ready_to_record", "recorded", "editing", "ready_to_post", "posted", "draft"];
+
+const STYLE_META = {
+  onyx:  { label: "Onyx",  dot: "var(--dot-onyx)", tag: "tw-tag-gray" },
+  linen: { label: "Linen", dot: "#B8A98E", tag: "tw-tag-amber" },
+  pearl: { label: "Pearl", dot: "#94A3B8", tag: "tw-tag-blue" },
+};
+function shortStyleLabel(st) {
+  if (!st) return "";
+  if (STYLE_META[st]) return STYLE_META[st].label;
+  if (st.toLowerCase().includes("nov20")) return "Nov 20";
+  return st.length > 8 ? st.slice(0, 8) : st;
+}
+
+const PLATFORMS = [
+  ["youtube", "YouTube Shorts"],
+  ["instagram", "IG Reels"],
+  ["tiktok", "TikTok"],
+  ["linkedin", "LinkedIn"],
+  ["x", "X / Twitter"],
+  ["site_embed", "Site Embed"],
+];
+
+const ICONS = {
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M4.93 19.07l1.41-1.41"/><path d="M17.66 6.34l1.41-1.41"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  chevron: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+  chevRight: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>',
+  copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+  x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  up: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
+  down: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+  film: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/></svg>',
+  folder: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>',
+  tag: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+  clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>',
+  note: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+  spark: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>',
+  layers: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>',
+  video: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>',
+  edit: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  activity: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+  alert: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+};
+
+const TS_SORT_META = {
+  last_updated_at:       { colLabel: "Last Updated", menuLabel: "Last Updated",         sortLabel: "Last Updated" },
+  latest_edit_at:        { colLabel: "AI Edit",      menuLabel: "AI Edit Updated",      sortLabel: "AI Edit" },
+  created_at:            { colLabel: "Created",      menuLabel: "Created Date",         sortLabel: "Created" },
+  st_ready_to_record:    { colLabel: "To Record",    menuLabel: "To Record Date",       sortLabel: "To Record" },
+  st_recorded:           { colLabel: "Recorded",     menuLabel: "Recorded Date",        sortLabel: "Recorded" },
+  st_editing:            { colLabel: "Editing",      menuLabel: "Editing Started Date", sortLabel: "Editing" },
+  st_ready_to_post:      { colLabel: "Ready Date",   menuLabel: "Ready to Post Date",   sortLabel: "Ready Date" },
+  st_posted:             { colLabel: "Posted Date",  menuLabel: "Posted Date",          sortLabel: "Posted Date" },
+  st_draft:              { colLabel: "Draft Date",   menuLabel: "Draft Date",           sortLabel: "Draft Date" },
+  last_status_change_at: { colLabel: "Status Chg",   menuLabel: "Last Status Change",   sortLabel: "Status Chg" },
+};
+
+const UPDATED_RANGES = {
+  "24h": { label: "Last 24h", hours: 24 },
+  "3d":  { label: "Last 3 days", hours: 72 },
+  "7d":  { label: "Last 7 days", hours: 168 },
+};
+
+let state = {
+  loading: true,
+  loadError: null,
+  scripts: [],
+  recordings: [],
+  recError: null,
+  viewMode: "table",           // table | activity
+  feedActType: "",             // "" | created | status_changed | edited_updated | raw | platform_updated | script_edited
+  feedActDir: "desc",          // desc | asc
+  selectedId: null,
+  selectedIds: new Set(),
+  busyIds: new Set(),
+  tpBusy: false,
+  uploading: false,
+  drawerTab: "script",         // script | media | publishing | activity
+  drawerActFilter: "",         // "" | status | edited | raw | other
+  drawerActDir: "desc",        // desc | asc
+  playerTab: "edited",         // edited | raw | qa
+  editVerIdx: 0,
+  editingBeats: false,
+  search: "",
+  filters: {
+    statuses: [],              // array of status keys (0, 1, or many)
+    series: "",
+    style: "",
+    hasRaw: "",                // "" | "yes" | "no"
+    hasEdit: "",               // "" | "yes" | "no"
+    updatedRange: "",          // "" | "24h" | "3d" | "7d"
+  },
+  sortField: "number",
+  sortDir: "asc",
+  tpScale: parseFloat(localStorage.getItem("shorts_studio_tp_scale") || "1.05"),
+  tpGuide: localStorage.getItem("shorts_studio_tp_guide") !== "0",
+  tpMirror: false,
+  tpLight: false,
+  railCollapsed: localStorage.getItem("shorts_studio_rail_collapsed") === "1",
+};
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function fmtInline(s) {
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<mark class="seo">$1</mark>')
+    .replace(/`([^`]+)`/g, '<span class="ocr-code">$1</span>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+
+function splitSpokenAndCues(text) {
+  // Separate standalone stage cues *(...)* and trailing inline *(loops straight back...)* from spoken words
+  const cues = [];
+  const spokenParas = [];
+  const rawParas = String(text || "").split(/\n+/).map(p => p.trim()).filter(Boolean);
+  for (const para of rawParas) {
+    if (/^\*\([^)]+\)\*$/.test(para)) {
+      cues.push(para.replace(/^\*\(|\)\*$/g, "").trim());
+      continue;
+    }
+    let cleaned = para.replace(/\s*\*\(([^)]+)\)\*/g, (_, cue) => {
+      cues.push(cue.trim());
+      return "";
+    }).trim();
+    if (cleaned) spokenParas.push(cleaned);
+  }
+  return { spokenParas, cues };
+}
+
+function shortSeries(name) {
+  if (!name) return "—";
+  return name.length > 22 ? name.slice(0, 21) + "…" : name;
+}
+
+function isTsSortField(f) {
+  return Object.prototype.hasOwnProperty.call(TS_SORT_META, f);
+}
+
+function getScriptTs(s, field) {
+  if (!s) return null;
+  if (field === "last_updated_at") return s.last_updated_at || s.updated_at || s.created_at || null;
+  if (field === "created_at") return s.created_at || null;
+  if (field === "latest_edit_at") return s.latest_edit_at || (s.edited_videos && s.edited_videos[0]?.linked_at) || null;
+  if (field === "last_status_change_at") return s.last_status_change_at || s.last_updated_at || null;
+  if (field.startsWith("st_")) {
+    const k = field.slice(3);
+    return (s.status_timestamps && s.status_timestamps[k]) || null;
+  }
+  return s.last_updated_at || s.updated_at || null;
+}
+
+function parseIsoDate(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function parseIsoMs(iso) {
+  const d = parseIsoDate(iso);
+  return d ? d.getTime() : NaN;
+}
+
+function evSeq(ev) {
+  if (typeof ev?.seq === "number") return ev.seq;
+  const m = String(ev?.id || "").match(/_(\d+)$/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+function isWithinHours(iso, hours) {
+  const d = parseIsoDate(iso);
+  if (!d) return false;
+  const diff = Date.now() - d.getTime();
+  return diff >= -60000 && diff <= hours * 3600 * 1000;
+}
+
+function fmtTimeShort(d) {
+  let h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, "0");
+  const ap = h >= 12 ? "p" : "a";
+  h = h % 12 || 12;
+  return `${h}:${m}${ap}`;
+}
+
+function fmtShortTs(iso) {
+  const d = parseIsoDate(iso);
+  if (!d) return "—";
+  const now = new Date();
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (sameDay(d, now)) return `Today · ${fmtTimeShort(d)}`;
+  if (sameDay(d, yest)) return `Yest · ${fmtTimeShort(d)}`;
+  const mon = d.toLocaleString("en-US", { month: "short" });
+  if (d.getFullYear() === now.getFullYear()) return `${mon} ${d.getDate()} · ${fmtTimeShort(d)}`;
+  return `${mon} ${d.getDate()}, ${String(d.getFullYear()).slice(-2)}`;
+}
+
+function fmtRelTs(iso) {
+  const d = parseIsoDate(iso);
+  if (!d) return "";
+  const sec = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (sec < 60) return "just now";
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}h ago`;
+  const day = Math.floor(hr / 24);
+  if (day < 14) return `${day}d ago`;
+  return `${Math.floor(day / 7)}w ago`;
+}
+
+function fmtFullTs(iso) {
+  const d = parseIsoDate(iso);
+  if (!d) return "No timestamp";
+  return d.toLocaleString("en-US", {
+    month: "short", day: "numeric", year: "numeric",
+    hour: "numeric", minute: "2-digit", second: "2-digit",
+  });
+}
+
+function eventVisual(ev) {
+  const t = ev?.type || "";
+  let dot = "#71717A";
+  if (t === "created") dot = "#D97706";
+  else if (t === "status_changed") dot = STATUS_META[ev.to_status]?.dot || "#0B5C7A";
+  else if (t === "edited_updated") dot = "#7C3AED";
+  else if (t === "raw_attached" || t === "raw_detached") dot = "#2563EB";
+  else if (t === "platform_updated") dot = "#308052";
+
+  const actor = (ev?.actor || "system").toLowerCase();
+  let actorHtml = '<span class="tw-tag tw-tag-gray">System</span>';
+  if (actor === "ai") actorHtml = '<span class="tw-tag tw-tag-purple">AI</span>';
+  else if (actor === "you") actorHtml = '<span class="tw-tag tw-tag-teal">You</span>';
+  return { dot, actorHtml };
+}
+
+function matchesDrawerActFilter(ev, f) {
+  if (!f) return true;
+  if (f === "status") return ev.type === "status_changed" || ev.type === "created";
+  if (f === "edited") return ev.type === "edited_updated";
+  if (f === "raw") return ev.type === "raw_attached" || ev.type === "raw_detached";
+  if (f === "other") return ev.type === "platform_updated" || ev.type === "script_edited";
+  return true;
+}
+
+function hasAnyFilter() {
+  const f = state.filters;
+  return (f.statuses && f.statuses.length > 0) || Boolean(f.series || f.style || f.hasRaw || f.hasEdit || f.updatedRange) || state.search.trim().length > 0;
+}
+
+function setBusy(btn, busy, label) {
+  if (!btn) return;
+  if (busy) {
+    btn.dataset._origHtml = btn.innerHTML;
+    btn.classList.add("is-busy");
+    btn.disabled = true;
+    btn.innerHTML = `<span class="tw-spinner"></span>${label ? `<span>${esc(label)}</span>` : ""}`;
+  } else {
+    btn.classList.remove("is-busy");
+    btn.disabled = false;
+    if (btn.dataset._origHtml !== undefined) {
+      btn.innerHTML = btn.dataset._origHtml;
+      delete btn.dataset._origHtml;
+    }
+  }
+}
+
+function toast(msg, kind = "ok") {
+  const stack = document.getElementById("toastStack");
+  const el = document.createElement("div");
+  el.className = `tw-toast ${kind === "err" ? "is-err" : kind === "info" ? "is-info" : ""}`;
+  el.innerHTML = `
+    <span class="tw-toast-icon">${kind === "err" ? ICONS.alert : ICONS.check}</span>
+    <span class="tw-toast-msg">${esc(msg)}</span>
+    <span class="tw-toast-bar"></span>
+  `;
+  stack.appendChild(el);
+  let remaining = 2800;
+  let start = Date.now();
+  let timer = setTimeout(remove, remaining);
+  function remove() { el.remove(); }
+  el.addEventListener("mouseenter", () => { clearTimeout(timer); remaining -= (Date.now() - start); });
+  el.addEventListener("mouseleave", () => { start = Date.now(); timer = setTimeout(remove, Math.max(400, remaining)); });
+}
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+  return d;
+}
+
+function currentScript() {
+  return state.scripts.find(s => s.id === state.selectedId) || null;
+}
+
+function toggleStatusFilter(st, multi = false) {
+  if (!st) {
+    state.filters.statuses = [];
+    return;
+  }
+  const arr = state.filters.statuses;
+  if (multi) {
+    const idx = arr.indexOf(st);
+    if (idx >= 0) arr.splice(idx, 1);
+    else arr.push(st);
+  } else {
+    if (arr.length === 1 && arr[0] === st) state.filters.statuses = [];
+    else state.filters.statuses = [st];
+  }
+}
+
+function setViewMode(mode) {
+  state.viewMode = mode === "activity" ? "activity" : "table";
+  if (state.viewMode === "activity") {
+    state.selectedIds.clear();
+  }
+  renderAll();
+}
+
+function filteredScripts() {
+  const q = state.search.trim().toLowerCase();
+  const f = state.filters;
+  const rangeHours = f.updatedRange ? UPDATED_RANGES[f.updatedRange]?.hours : null;
+  let list = state.scripts.filter(s => {
+    if (f.statuses.length > 0 && !f.statuses.includes(s.status)) return false;
+    if (f.series && s.series !== f.series) return false;
+    if (f.style && (s.style || "onyx") !== f.style) return false;
+    const hasRaw = !!(s.raw_video && s.raw_video.path);
+    const hasEdit = (s.edited_videos || []).length > 0;
+    if (f.hasRaw === "yes" && !hasRaw) return false;
+    if (f.hasRaw === "no" && hasRaw) return false;
+    if (f.hasEdit === "yes" && !hasEdit) return false;
+    if (f.hasEdit === "no" && hasEdit) return false;
+    if (rangeHours && !isWithinHours(getScriptTs(s, "last_updated_at"), rangeHours)) return false;
+    if (q) {
+      const hay = [
+        "#" + s.number, s.number, s.title, s.industry, s.series, s.style,
+        s.seo_phrase, s.ocr_hook, s.framework, s.notes,
+        s.beats?.hook, s.beats?.value, s.beats?.cta, s.beats?.close,
+      ].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const dir = state.sortDir === "desc" ? -1 : 1;
+  list.sort((a, b) => {
+    if (isTsSortField(state.sortField)) {
+      const ta = getScriptTs(a, state.sortField);
+      const tb = getScriptTs(b, state.sortField);
+      const ma = parseIsoMs(ta);
+      const mb = parseIsoMs(tb);
+      const hasA = !Number.isNaN(ma);
+      const hasB = !Number.isNaN(mb);
+      if (!hasA && !hasB) return ((a.number || 0) - (b.number || 0));
+      if (!hasA) return 1;
+      if (!hasB) return -1;
+      return (ma - mb) * dir || ((a.number || 0) - (b.number || 0));
+    }
+    switch (state.sortField) {
+      case "number": return ((a.number || 0) - (b.number || 0)) * dir;
+      case "title": return String(a.title || "").localeCompare(String(b.title || "")) * dir;
+      case "status": return ((STATUS_META[a.status]?.order || 99) - (STATUS_META[b.status]?.order || 99)) * dir || ((a.number || 0) - (b.number || 0));
+      case "series": return String(a.series || "").localeCompare(String(b.series || "")) * dir || ((a.number || 0) - (b.number || 0));
+      case "style": return String(a.style || "").localeCompare(String(b.style || "")) * dir;
+      case "est_seconds": return ((a.est_seconds || 0) - (b.est_seconds || 0)) * dir;
+      case "raw": return ((a.raw_video?.path ? 1 : 0) - (b.raw_video?.path ? 1 : 0)) * dir;
+      case "edited": return (((a.edited_videos || []).length) - ((b.edited_videos || []).length)) * dir;
+      case "platforms": {
+        const pa = Object.values(a.platforms || {}).filter(Boolean).length;
+        const pb = Object.values(b.platforms || {}).filter(Boolean).length;
+        return (pa - pb) * dir;
+      }
+      default: return ((a.number || 0) - (b.number || 0)) * dir;
+    }
+  });
+  return list;
+}
+
+function renderStatusTag(status, interactive = false, scriptId = "") {
+  const m = STATUS_META[status] || { label: status, tag: "tw-tag-gray", dot: "#71717A" };
+  if (interactive) {
+    return `<button type="button" class="tw-tag tw-tag-btn ${m.tag}" data-cell-status="${esc(scriptId)}" title="Change status"><span class="tw-tag-dot" style="background:${m.dot};"></span>${esc(m.label)}</button>`;
+  }
+  return `<span class="tw-tag ${m.tag}"><span class="tw-tag-dot" style="background:${m.dot};"></span>${esc(m.label)}</span>`;
+}
+
+function renderStyleTag(style, interactive = false, scriptId = "") {
+  const k = style || "onyx";
+  const m = STYLE_META[k] || { label: k, dot: "#71717A", tag: "tw-tag-gray" };
+  if (interactive) {
+    return `<button type="button" class="tw-tag tw-tag-btn ${m.tag}" data-cell-style="${esc(scriptId)}" title="Change house style"><span class="tw-tag-dot" style="background:${m.dot};"></span>${esc(m.label)}</button>`;
+  }
+  return `<span class="tw-tag ${m.tag}"><span class="tw-tag-dot" style="background:${m.dot};"></span>${esc(m.label)}</span>`;
+}
+
+function renderSkeleton() {
+  const body = document.getElementById("tableBody");
+  body.innerHTML = Array.from({ length: 12 }).map(() => `
+    <tr>
+      <td class="col-chk"></td>
+      <td class="col-title"><span class="skel-bone" style="width:168px;"></span></td>
+      <td><span class="skel-bone" style="width:64px;"></span></td>
+      <td><span class="skel-bone" style="width:94px;"></span></td>
+      <td><span class="skel-bone" style="width:50px;"></span></td>
+      <td><span class="skel-bone" style="width:46px;"></span></td>
+      <td><span class="skel-bone" style="width:64px;"></span></td>
+      <td><span class="skel-bone" style="width:76px;"></span></td>
+      <td><span class="skel-bone" style="width:54px;"></span></td>
+      <td><span class="skel-bone" style="width:86px;"></span></td>
+    </tr>
+  `).join("");
+}
+
+function renderAll() {
+  renderViewModeControls();
+  renderKpis();
+  renderRail();
+  renderFilterChips();
+  renderSortIndicators();
+  if (state.viewMode === "activity") {
+    renderActivityView();
+  } else {
+    renderTable();
+  }
+  renderDetail();
+  updateBulkBar();
+}
+
+function renderViewModeControls() {
+  const isAct = state.viewMode === "activity";
+  document.getElementById("tableScroll").classList.toggle("is-hidden", isAct);
+  document.getElementById("activityView").classList.toggle("open", isAct);
+  document.getElementById("sortMenuBtn").style.display = isAct ? "none" : "inline-flex";
+  document.getElementById("resultCount").style.display = isAct ? "none" : "";
+  document.querySelectorAll("#viewModeSeg [data-vmode]").forEach(btn => {
+    const active = btn.dataset.vmode === state.viewMode;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+}
+
+function renderKpis() {
+  const counts = { all: state.scripts.length, ready_to_record: 0, recorded: 0, editing: 0, ready_to_post: 0, posted: 0 };
+  for (const s of state.scripts) if (counts[s.status] !== undefined) counts[s.status]++;
+  const items = [
+    ["", "All", counts.all],
+    ["ready_to_record", "To Record", counts.ready_to_record],
+    ["recorded", "Recorded", counts.recorded],
+    ["editing", "Editing", counts.editing],
+    ["ready_to_post", "Ready", counts.ready_to_post],
+    ["posted", "Posted", counts.posted],
+  ];
+  const el = document.getElementById("kpiStrip");
+  el.innerHTML = items.map(([st, lbl, n]) => {
+    const active = st === "" ? state.filters.statuses.length === 0 : state.filters.statuses.includes(st);
+    const tip = st ? `Filter by ${lbl} (Shift+click to multi-select)` : "Show all statuses";
+    return `
+      <button type="button" class="kpi-item ${active ? "active" : ""} ${n === 0 ? "is-zero" : ""}" data-kpi="${st}" title="${tip}">
+        <span class="kpi-num">${n}</span><span class="kpi-lbl">${lbl}</span>
+      </button>
+    `;
+  }).join("");
+  el.querySelectorAll("[data-kpi]").forEach(btn => {
+    btn.onclick = (e) => {
+      toggleStatusFilter(btn.dataset.kpi, e.shiftKey || e.metaKey || e.ctrlKey);
+      renderAll();
+    };
+  });
+}
+
+function renderRail() {
+  const stCounts = {};
+  const serCounts = {};
+  let rawCount = 0, noRawCount = 0, editCount = 0, todayCount = 0, totalEvents = 0;
+  for (const s of state.scripts) {
+    stCounts[s.status] = (stCounts[s.status] || 0) + 1;
+    if (s.series) serCounts[s.series] = (serCounts[s.series] || 0) + 1;
+    if (s.raw_video?.path) rawCount++; else noRawCount++;
+    if ((s.edited_videos || []).length > 0) editCount++;
+    if (isWithinHours(getScriptTs(s, "last_updated_at"), 24)) todayCount++;
+    totalEvents += (s.activity_log || []).length;
+  }
+
+  const stEl = document.getElementById("railStatuses");
+  const allActive = state.viewMode === "table" && !hasAnyFilter();
+  stEl.innerHTML = `
+    <button type="button" class="rail-item ${allActive ? "active" : ""}" data-rail-all="1">
+      <span class="rail-item-left">${ICONS.layers}<span class="rail-item-label">All Scripts</span></span>
+      <span class="rail-count ${state.scripts.length === 0 ? "is-zero" : ""}">${state.scripts.length}</span>
+    </button>
+    ${STATUS_KEYS.map(k => {
+      const n = stCounts[k] || 0;
+      const m = STATUS_META[k];
+      const active = state.filters.statuses.includes(k);
+      return `
+        <button type="button" class="rail-item ${active ? "active" : ""}" data-rail-status="${k}" title="Click to filter · Shift+click to multi-select">
+          <span class="rail-item-left"><span class="rail-dot" style="background:${m.dot};"></span><span class="rail-item-label">${m.label}</span></span>
+          <span class="rail-count ${n === 0 ? "is-zero" : ""}">${n}</span>
+        </button>`;
+    }).join("")}
+  `;
+
+  const actEl = document.getElementById("railActivity");
+  const isTodayActive = state.viewMode === "table" && state.filters.updatedRange === "24h" && state.sortField === "last_updated_at";
+  const isAiRecentActive = state.viewMode === "table" && state.filters.hasEdit === "yes" && state.sortField === "latest_edit_at";
+  actEl.innerHTML = `
+    <button type="button" class="rail-item ${state.viewMode === "activity" ? "active" : ""}" data-rail-act="feed">
+      <span class="rail-item-left">${ICONS.activity}<span class="rail-item-label">Activity Log</span></span>
+      <span class="rail-count ${totalEvents === 0 ? "is-zero" : ""}">${totalEvents}</span>
+    </button>
+    <button type="button" class="rail-item ${isTodayActive ? "active" : ""}" data-rail-act="today">
+      <span class="rail-item-left">${ICONS.clock}<span class="rail-item-label">Updated (24h)</span></span>
+      <span class="rail-count ${todayCount === 0 ? "is-zero" : ""}">${todayCount}</span>
+    </button>
+    <button type="button" class="rail-item ${isAiRecentActive ? "active" : ""}" data-rail-act="ai_edits">
+      <span class="rail-item-left">${ICONS.spark}<span class="rail-item-label">Latest AI Edits</span></span>
+      <span class="rail-count ${editCount === 0 ? "is-zero" : ""}">${editCount}</span>
+    </button>
+  `;
+
+  const serEl = document.getElementById("railSeries");
+  const seriesEntries = Object.entries(serCounts).sort((a, b) => b[1] - a[1]);
+  serEl.innerHTML = seriesEntries.map(([name, n]) => `
+    <button type="button" class="rail-item ${state.filters.series === name ? "active" : ""}" data-rail-series="${esc(name)}" title="${esc(name)}">
+      <span class="rail-item-left">${ICONS.folder}<span class="rail-item-label">${esc(shortSeries(name))}</span></span>
+      <span class="rail-count">${n}</span>
+    </button>
+  `).join("");
+
+  const asEl = document.getElementById("railAssets");
+  asEl.innerHTML = `
+    <button type="button" class="rail-item ${state.filters.hasRaw === "yes" ? "active" : ""}" data-rail-raw="yes">
+      <span class="rail-item-left">${ICONS.video}<span class="rail-item-label">Has Raw Take</span></span>
+      <span class="rail-count ${rawCount === 0 ? "is-zero" : ""}">${rawCount}</span>
+    </button>
+    <button type="button" class="rail-item ${state.filters.hasRaw === "no" ? "active" : ""}" data-rail-raw="no">
+      <span class="rail-item-left">${ICONS.video}<span class="rail-item-label">Needs Raw Take</span></span>
+      <span class="rail-count ${noRawCount === 0 ? "is-zero" : ""}">${noRawCount}</span>
+    </button>
+    <button type="button" class="rail-item ${state.filters.hasEdit === "yes" ? "active" : ""}" data-rail-edit="yes">
+      <span class="rail-item-left">${ICONS.film}<span class="rail-item-label">Has Edited Video</span></span>
+      <span class="rail-count ${editCount === 0 ? "is-zero" : ""}">${editCount}</span>
+    </button>
+  `;
+
+  stEl.querySelector("[data-rail-all]").onclick = () => { state.viewMode = "table"; resetFilters(); };
+  stEl.querySelectorAll("[data-rail-status]").forEach(b => {
+    b.onclick = (e) => {
+      toggleStatusFilter(b.dataset.railStatus, e.shiftKey || e.metaKey || e.ctrlKey);
+      renderAll();
+    };
+  });
+  actEl.querySelectorAll("[data-rail-act]").forEach(b => {
+    b.onclick = () => {
+      const k = b.dataset.railAct;
+      if (k === "feed") {
+        setViewMode(state.viewMode === "activity" ? "table" : "activity");
+      } else if (k === "today") {
+        state.viewMode = "table";
+        if (isTodayActive) {
+          state.filters.updatedRange = "";
+          state.sortField = "number";
+          state.sortDir = "asc";
+        } else {
+          if (isAiRecentActive) state.filters.hasEdit = "";
+          state.filters.updatedRange = "24h";
+          state.sortField = "last_updated_at";
+          state.sortDir = "desc";
+        }
+        renderAll();
+      } else if (k === "ai_edits") {
+        state.viewMode = "table";
+        if (isAiRecentActive) {
+          state.filters.hasEdit = "";
+          state.sortField = "number";
+          state.sortDir = "asc";
+        } else {
+          if (isTodayActive) state.filters.updatedRange = "";
+          state.filters.hasEdit = "yes";
+          state.sortField = "latest_edit_at";
+          state.sortDir = "desc";
+        }
+        renderAll();
+      }
+    };
+  });
+  serEl.querySelectorAll("[data-rail-series]").forEach(b => {
+    b.onclick = () => {
+      state.filters.series = state.filters.series === b.dataset.railSeries ? "" : b.dataset.railSeries;
+      renderAll();
+    };
+  });
+  asEl.querySelectorAll("[data-rail-raw]").forEach(b => {
+    b.onclick = () => {
+      state.filters.hasRaw = state.filters.hasRaw === b.dataset.railRaw ? "" : b.dataset.railRaw;
+      renderAll();
+    };
+  });
+  asEl.querySelectorAll("[data-rail-edit]").forEach(b => {
+    b.onclick = () => {
+      state.filters.hasEdit = state.filters.hasEdit === b.dataset.railEdit ? "" : b.dataset.railEdit;
+      renderAll();
+    };
+  });
+
+  const recMeta = document.getElementById("railRecMeta");
+  const unattached = state.recordings.filter(r => !r.attached_to).length;
+  recMeta.textContent = state.recError
+    ? "Recordings: folder access needed"
+    : `Recordings: ${state.recordings.length} found (${unattached} new)`;
+}
+
+function renderFilterChips() {
+  const chips = [];
+  const f = state.filters;
+  if (f.statuses.length > 0) {
+    const val = f.statuses.map(k => STATUS_META[k]?.label || k).join(", ");
+    chips.push({ key: "statuses", field: "Status", val });
+  }
+  if (f.updatedRange) chips.push({ key: "updatedRange", field: "Updated", val: UPDATED_RANGES[f.updatedRange]?.label || f.updatedRange });
+  if (f.series) chips.push({ key: "series", field: "Series", val: shortSeries(f.series) });
+  if (f.style)  chips.push({ key: "style", field: "Style", val: STYLE_META[f.style]?.label || f.style });
+  if (f.hasRaw) chips.push({ key: "hasRaw", field: "Raw Take", val: f.hasRaw === "yes" ? "Attached" : "Missing" });
+  if (f.hasEdit) chips.push({ key: "hasEdit", field: "Edited", val: f.hasEdit === "yes" ? "Has Edit" : "None" });
+
+  let ctxSortHtml = "";
+  if (state.viewMode === "table" && f.statuses.length === 1) {
+    const st = f.statuses[0];
+    const tsKey = "st_" + st;
+    if (TS_SORT_META[tsKey] && state.sortField !== tsKey) {
+      ctxSortHtml = `<button type="button" class="ctx-sort-btn" id="ctxStatusSortBtn" title="Sort filtered scripts by when they entered ${esc(STATUS_META[st]?.label || st)}">Sort by ${esc(STATUS_META[st]?.label || st)} date ↓</button>`;
+    }
+  }
+
+  const wrap = document.getElementById("filterChips");
+  wrap.innerHTML = chips.map(c => `
+    <span class="tw-chip">
+      <span class="tw-chip-field">${esc(c.field)}:</span>
+      <span>${esc(c.val)}</span>
+      <button type="button" class="tw-chip-x" data-clear-filter="${c.key}" aria-label="Remove ${esc(c.field)} filter">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </span>
+  `).join("") + ctxSortHtml;
+
+  wrap.querySelectorAll("[data-clear-filter]").forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.clearFilter;
+      state.filters[k] = k === "statuses" ? [] : "";
+      renderAll();
+    };
+  });
+
+  const ctxBtn = document.getElementById("ctxStatusSortBtn");
+  if (ctxBtn && f.statuses.length === 1) {
+    ctxBtn.onclick = () => {
+      state.sortField = "st_" + f.statuses[0];
+      state.sortDir = "desc";
+      renderAll();
+    };
+  }
+
+  document.getElementById("resetFiltersBtn").style.display = hasAnyFilter() ? "inline-flex" : "none";
+}
+
+function resetFilters() {
+  state.search = "";
+  state.filters = { statuses: [], series: "", style: "", hasRaw: "", hasEdit: "", updatedRange: "" };
+  const inp = document.getElementById("searchInput");
+  inp.value = "";
+  document.getElementById("searchWrap").classList.remove("has-val");
+  renderAll();
+}
+
+function renderSortIndicators() {
+  const labels = {
+    number: "#", title: "Title", status: "Status", series: "Series",
+    style: "Style", est_seconds: "Length", raw: "Raw", edited: "Edited",
+    platforms: "Platforms",
+  };
+  const activeSortLbl = TS_SORT_META[state.sortField]?.sortLabel || labels[state.sortField] || state.sortField;
+  document.getElementById("sortLabel").textContent = `Sort: ${activeSortLbl} ${state.sortDir === "asc" ? "↑" : "↓"}`;
+  document.querySelectorAll("[data-arrow]").forEach(el => {
+    el.textContent = el.dataset.arrow === state.sortField ? (state.sortDir === "asc" ? "↑" : "↓") : "";
+  });
+
+  const activeTsField = isTsSortField(state.sortField) ? state.sortField : "last_updated_at";
+  const tsLblEl = document.getElementById("thTsLabel");
+  const tsArrEl = document.getElementById("thTsArrow");
+  if (tsLblEl) tsLblEl.textContent = TS_SORT_META[activeTsField].colLabel;
+  if (tsArrEl) tsArrEl.textContent = isTsSortField(state.sortField) ? (state.sortDir === "asc" ? "↑" : "↓") : "";
+}
+
+function renderTable() {
+  if (state.loading) {
+    const c = document.getElementById("resultCount");
+    if (c) c.style.display = "none";
+    renderSkeleton();
+    return;
+  }
+  const list = filteredScripts();
+  const body = document.getElementById("tableBody");
+  const empty = document.getElementById("tableEmpty");
+  const countEl = document.getElementById("resultCount");
+
+  if (state.loadError && !state.scripts.length) {
+    body.innerHTML = "";
+    countEl.style.display = "none";
+    empty.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">${ICONS.alert}</div>
+        <h3>Could not load script library</h3>
+        <p>${esc(state.loadError)}</p>
+        <button class="tw-btn tw-btn-md tw-btn-primary" id="emptyRetryBtn">Retry</button>
+      </div>
+    `;
+    const rbtn = document.getElementById("emptyRetryBtn");
+    if (rbtn) rbtn.onclick = () => { state.loading = true; state.loadError = null; renderSkeleton(); loadAll(true); };
+    return;
+  }
+
+  countEl.style.display = list.length === 0 ? "none" : "";
+  countEl.textContent = list.length === state.scripts.length
+    ? `${list.length} scripts`
+    : `${list.length} of ${state.scripts.length}`;
+
+  const allChk = document.getElementById("selectAllChk");
+  allChk.checked = list.length > 0 && list.every(s => state.selectedIds.has(s.id));
+  allChk.indeterminate = !allChk.checked && list.some(s => state.selectedIds.has(s.id));
+
+  if (!list.length) {
+    body.innerHTML = "";
+    empty.innerHTML = hasAnyFilter() ? `
+      <div class="empty-state">
+        <div class="empty-icon">${ICONS.layers}</div>
+        <h3>No matching scripts</h3>
+        <p>Adjust your search or active filters to see scripts in this view.</p>
+        <button class="tw-btn tw-btn-md" id="emptyResetBtn">Clear all filters</button>
+      </div>
+    ` : `
+      <div class="empty-state">
+        <div class="empty-icon">${ICONS.note}</div>
+        <h3>No scripts yet</h3>
+        <p>Add your first short-form script to start recording, editing, and tracking activity.</p>
+        <button class="tw-btn tw-btn-md tw-btn-primary" id="emptyNewBtn">Create Script</button>
+      </div>
+    `;
+    const rb = document.getElementById("emptyResetBtn");
+    if (rb) rb.onclick = resetFilters;
+    const nb = document.getElementById("emptyNewBtn");
+    if (nb) nb.onclick = openNewModal;
+    return;
+  }
+
+  const activeTsField = isTsSortField(state.sortField) ? state.sortField : "last_updated_at";
+  const activeTsLbl = TS_SORT_META[activeTsField].menuLabel;
+
+  empty.innerHTML = "";
+  body.innerHTML = list.map(s => {
+    const selected = s.id === state.selectedId;
+    const checked = state.selectedIds.has(s.id);
+    const hasRaw = !!(s.raw_video && s.raw_video.path);
+    const edits = s.edited_videos || [];
+    const platVals = PLATFORMS.map(([k]) => !!(s.platforms && s.platforms[k]));
+    const platOn = platVals.filter(Boolean).length;
+
+    const rawCell = hasRaw
+      ? `<span class="tw-tag tw-tag-blue" title="${esc(s.raw_video.filename || '')}">${s.raw_video.size_mb ? s.raw_video.size_mb + " MB" : "Attached"}</span>`
+      : `<span class="cell-empty">—</span>`;
+
+    const editCell = edits.length > 0
+      ? `<span class="tw-tag tw-tag-green" title="${esc(edits[0].filename || '')}">${edits.length > 1 ? `${edits.length} cuts` : "1 cut"} · ${esc(shortStyleLabel(edits[0].style || s.style))}</span>`
+      : `<span class="cell-empty">—</span>`;
+
+    const platCell = platOn > 0
+      ? `<span class="plat-dots" title="${platOn} of 6 platforms live">${platVals.map(on => `<span class="plat-dot ${on ? "on" : ""}"></span>`).join("")}<span class="plat-ratio">${platOn}/6</span></span>`
+      : `<span class="cell-empty">—</span>`;
+
+    const tsVal = getScriptTs(s, activeTsField);
+    const recent = tsVal && isWithinHours(tsVal, 24);
+    const lastSum = s.last_activity?.summary ? ` · ${s.last_activity.summary}` : "";
+    const tsTip = tsVal
+      ? `${activeTsLbl}: ${fmtFullTs(tsVal)} (${fmtRelTs(tsVal)})${activeTsField === "last_updated_at" ? lastSum : ` · Last Updated: ${fmtShortTs(s.last_updated_at)}`}`
+      : `No ${activeTsLbl.toLowerCase()} yet · Last Updated: ${fmtShortTs(s.last_updated_at)}`;
+    const tsCell = tsVal
+      ? `<span class="cell-ts ${recent ? "is-recent" : ""}">${esc(fmtShortTs(tsVal))}</span>`
+      : `<span class="cell-empty">—</span>`;
+
+    return `
+      <tr data-row-id="${esc(s.id)}" class="${selected ? "is-selected" : ""}">
+        <td class="col-chk"><input type="checkbox" class="chk-box" data-row-chk="${esc(s.id)}" ${checked ? "checked" : ""} aria-label="Select script #${esc(s.number)}"></td>
+        <td class="col-title">
+          <div class="title-cell">
+            <div class="title-main">
+              <span class="row-num">#${esc(s.number)}</span>
+              <span class="row-title-txt" title="${esc(s.title)}">${esc(s.title)}</span>
+            </div>
+            <span class="row-hover-act">
+              <button type="button" class="row-mini-btn" data-row-tp="${esc(s.id)}" title="Open in Teleprompter">${ICONS.play}</button>
+            </span>
+          </div>
+        </td>
+        <td>${renderStatusTag(s.status, true, s.id)}</td>
+        <td class="cell-muted" title="${esc(s.series || '')}">${esc(shortSeries(s.series))}</td>
+        <td>${renderStyleTag(s.style, true, s.id)}</td>
+        <td class="cell-num">${s.est_seconds ? `~${s.est_seconds}s` : "—"}<span class="cell-num-sub">${s.word_count ? `${s.word_count}w` : ""}</span></td>
+        <td data-open-tab="media">${rawCell}</td>
+        <td data-open-tab="media">${editCell}</td>
+        <td data-open-tab="publishing">${platCell}</td>
+        <td data-open-tab="activity" title="${esc(tsTip)}">${tsCell}</td>
+      </tr>
+    `;
+  }).join("");
+
+  // Wire row events
+  body.querySelectorAll("tr[data-row-id]").forEach(tr => {
+    const sid = tr.dataset.rowId;
+    tr.onclick = (e) => {
+      if (e.target.closest("input, button")) return;
+      const tabCell = e.target.closest("[data-open-tab]");
+      openRecord(sid, tabCell ? tabCell.dataset.openTab : null);
+    };
+    tr.oncontextmenu = (e) => {
+      e.preventDefault();
+      openRowContextMenu(e.clientX, e.clientY, sid);
+    };
+  });
+
+  body.querySelectorAll("[data-row-chk]").forEach(chk => {
+    chk.onclick = (e) => e.stopPropagation();
+    chk.onchange = () => {
+      if (chk.checked) state.selectedIds.add(chk.dataset.rowChk);
+      else state.selectedIds.delete(chk.dataset.rowChk);
+      updateBulkBar();
+      renderTable();
+    };
+  });
+
+  body.querySelectorAll("[data-row-tp]").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      state.selectedId = btn.dataset.rowTp;
+      renderTable();
+      renderDetail();
+      openTeleprompter();
+    };
+  });
+
+  body.querySelectorAll("[data-cell-status]").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openStatusPopover(btn, btn.dataset.cellStatus);
+    };
+  });
+
+  body.querySelectorAll("[data-cell-style]").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openStylePopover(btn, btn.dataset.cellStyle);
+    };
+  });
+}
+
+/* ── Global Activity Log View ── */
+function buildAllActivityEvents() {
+  const feed = [];
+  for (const s of state.scripts) {
+    const hasRaw = !!(s.raw_video && s.raw_video.path);
+    const hasEdit = (s.edited_videos || []).length > 0;
+    for (const ev of (s.activity_log || [])) {
+      feed.push({
+        ...ev,
+        script_id: s.id,
+        number: s.number,
+        title: s.title,
+        series: s.series,
+        current_status: s.status,
+        style: s.style,
+        has_raw: hasRaw,
+        has_edit: hasEdit,
+      });
+    }
+  }
+  return feed;
+}
+
+function filteredActivityEvents() {
+  const source = buildAllActivityEvents();
+  const q = state.search.trim().toLowerCase();
+  const f = state.filters;
+  const rangeHours = f.updatedRange ? UPDATED_RANGES[f.updatedRange]?.hours : null;
+  const typeF = state.feedActType;
+
+  let list = source.filter(ev => {
+    if (typeF) {
+      if (typeF === "raw") {
+        if (ev.type !== "raw_attached" && ev.type !== "raw_detached") return false;
+      } else if (ev.type !== typeF) {
+        return false;
+      }
+    }
+    if (f.statuses.length > 0) {
+      if (typeF === "status_changed" || typeF === "created") {
+        if (!f.statuses.includes(ev.to_status)) return false;
+      } else {
+        if (!f.statuses.includes(ev.to_status) && !f.statuses.includes(ev.current_status)) return false;
+      }
+    }
+    if (f.series && ev.series !== f.series) return false;
+    if (f.style && (ev.style || "onyx") !== f.style) return false;
+    if (f.hasRaw === "yes" && !ev.has_raw) return false;
+    if (f.hasRaw === "no" && ev.has_raw) return false;
+    if (f.hasEdit === "yes" && !ev.has_edit) return false;
+    if (f.hasEdit === "no" && ev.has_edit) return false;
+    if (rangeHours && !isWithinHours(ev.at, rangeHours)) return false;
+    if (q) {
+      const hay = [
+        "#" + ev.number, ev.number, ev.title, ev.series, ev.summary, ev.detail,
+        ev.actor, ev.type, STATUS_META[ev.to_status]?.label, STATUS_META[ev.current_status]?.label,
+      ].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const dir = state.feedActDir === "asc" ? 1 : -1;
+  list.sort((a, b) => {
+    const ma = parseIsoMs(a.at);
+    const mb = parseIsoMs(b.at);
+    const ta = Number.isNaN(ma) ? 0 : ma;
+    const tb = Number.isNaN(mb) ? 0 : mb;
+    if (ta !== tb) return (ta - tb) * dir;
+    const sa = evSeq(a);
+    const sb = evSeq(b);
+    if (sa !== sb) return (sa - sb) * dir;
+    return ((a.number || 0) - (b.number || 0)) * dir;
+  });
+  return list;
+}
+
+function renderActivityView() {
+  document.querySelectorAll("#actTypeSeg [data-atype]").forEach(btn => {
+    const active = btn.dataset.atype === state.feedActType;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  const dirBtn = document.getElementById("actDirBtn");
+  if (dirBtn) dirBtn.textContent = state.feedActDir === "asc" ? "Oldest ↑" : "Newest ↓";
+
+  const body = document.getElementById("actFeedBody");
+  const empty = document.getElementById("actFeedEmpty");
+  const countEl = document.getElementById("actCountMeta");
+
+  if (state.loading && !state.scripts.length) {
+    body.innerHTML = Array.from({ length: 10 }).map(() => `
+      <tr>
+        <td><span class="skel-bone" style="width:110px;"></span></td>
+        <td><span class="skel-bone" style="width:165px;"></span></td>
+        <td><span class="skel-bone" style="width:150px;"></span></td>
+        <td><span class="skel-bone" style="width:76px;"></span></td>
+        <td><span class="skel-bone" style="width:180px;"></span></td>
+      </tr>
+    `).join("");
+    empty.innerHTML = "";
+    countEl.style.display = "none";
+    return;
+  }
+
+  if (state.loadError && !state.scripts.length) {
+    body.innerHTML = "";
+    countEl.style.display = "none";
+    empty.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">${ICONS.alert}</div>
+        <h3>Could not load activity log</h3>
+        <p>${esc(state.loadError)}</p>
+        <button class="tw-btn tw-btn-md tw-btn-primary" id="actRetryBtn">Retry</button>
+      </div>
+    `;
+    const rb = document.getElementById("actRetryBtn");
+    if (rb) rb.onclick = () => { state.loading = true; state.loadError = null; renderActivityView(); loadAll(true); };
+    return;
+  }
+
+  const list = filteredActivityEvents();
+  countEl.style.display = list.length === 0 ? "none" : "";
+  countEl.textContent = `${list.length} ${list.length === 1 ? "event" : "events"}`;
+
+  if (!list.length) {
+    body.innerHTML = "";
+    empty.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">${ICONS.activity}</div>
+        <h3>No matching activity</h3>
+        <p>Try a different event filter, status, or search term.</p>
+        <button class="tw-btn tw-btn-md" id="actResetBtn">Show all activity</button>
+      </div>
+    `;
+    const rb = document.getElementById("actResetBtn");
+    if (rb) rb.onclick = () => { state.feedActType = ""; resetFilters(); };
+    return;
+  }
+
+  empty.innerHTML = "";
+  body.innerHTML = list.map(ev => {
+    const selected = ev.script_id === state.selectedId;
+    const vis = eventVisual(ev);
+    const recent = isWithinHours(ev.at, 24);
+    let statusHtml = "";
+    if (ev.to_status) {
+      statusHtml = ev.from_status && ev.from_status !== ev.to_status
+        ? `<span class="act-trans" title="${esc(STATUS_META[ev.from_status]?.label || ev.from_status)} → ${esc(STATUS_META[ev.to_status]?.label || ev.to_status)}"><span>${esc(STATUS_META[ev.from_status]?.label || ev.from_status)}</span><span>→</span>${renderStatusTag(ev.to_status)}</span>`
+        : renderStatusTag(ev.to_status);
+    } else if (ev.current_status) {
+      statusHtml = renderStatusTag(ev.current_status);
+    } else {
+      statusHtml = `<span class="cell-empty">—</span>`;
+    }
+
+    return `
+      <tr data-act-sid="${esc(ev.script_id)}" class="${selected ? "is-selected" : ""}">
+        <td title="${esc(fmtFullTs(ev.at))}">
+          <span class="cell-ts ${recent ? "is-recent" : ""}">${esc(fmtShortTs(ev.at))}</span><span class="cell-ts-sub">${esc(fmtRelTs(ev.at))}</span>
+        </td>
+        <td title="#${esc(ev.number)} · ${esc(ev.title || "")}">
+          <div class="title-main">
+            <span class="row-num">#${esc(ev.number)}</span>
+            <span class="row-title-txt">${esc(ev.title || "")}</span>
+          </div>
+        </td>
+        <td>
+          <span class="act-feed-cell">
+            <span class="act-dot" style="background:${vis.dot};margin-top:0;"></span>
+            <span class="act-sum" title="${esc(ev.summary)}">${esc(ev.summary)}</span>
+            ${vis.actorHtml}
+          </span>
+        </td>
+        <td>${statusHtml}</td>
+        <td class="cell-muted" title="${esc(ev.detail || "")}">${ev.detail ? esc(ev.detail) : `<span class="cell-empty">—</span>`}</td>
+      </tr>
+    `;
+  }).join("");
+
+  body.querySelectorAll("tr[data-act-sid]").forEach(tr => {
+    tr.onclick = () => openRecord(tr.dataset.actSid, "activity");
+  });
+}
+
+function openRecord(sid, tab = null) {
+  const changed = state.selectedId !== sid;
+  state.selectedId = sid;
+  if (changed) {
+    state.editingBeats = false;
+    state.editVerIdx = 0;
+    const sc = currentScript();
+    state.playerTab = (sc?.edited_videos?.length) ? "edited" : (sc?.raw_video ? "raw" : "edited");
+  }
+  if (tab) state.drawerTab = tab;
+  if (state.viewMode === "activity") renderActivityView();
+  else renderTable();
+  renderDetail();
+}
+
+function closeDrawer() {
+  state.selectedId = null;
+  state.editingBeats = false;
+  if (state.viewMode === "activity") renderActivityView();
+  else renderTable();
+  renderDetail();
+}
+
+function stepRecord(delta) {
+  const list = filteredScripts();
+  if (!list.length) return;
+  const idx = list.findIndex(x => x.id === state.selectedId);
+  const next = list[(idx + delta + list.length) % list.length];
+  openRecord(next.id);
+}
+
+function updateBulkBar() {
+  const bar = document.getElementById("filterBar");
+  const n = state.selectedIds.size;
+  bar.classList.toggle("is-bulk", n > 0);
+  if (n > 0) {
+    document.getElementById("bulkCountTag").textContent = `${n} selected`;
+  }
+}
+
+/* ── Record Detail Drawer ── */
+function renderDetail() {
+  const drawer = document.getElementById("detailDrawer");
+  const resizer = document.getElementById("drawerResizer");
+  const s = currentScript();
+  if (!s) {
+    drawer.classList.remove("open");
+    resizer.classList.remove("open");
+    drawer.innerHTML = "";
+    return;
+  }
+  drawer.classList.add("open");
+  resizer.classList.add("open");
+
+  const edits = s.edited_videos || [];
+  const raw = s.raw_video || null;
+  const qa = s.qa_sheet || null;
+  const platOn = Object.values(s.platforms || {}).filter(Boolean).length;
+  const actCount = (s.activity_log || []).length;
+
+  let tabBodyHtml = "";
+  if (state.drawerTab === "script") {
+    tabBodyHtml = renderScriptTab(s);
+  } else if (state.drawerTab === "media") {
+    tabBodyHtml = renderMediaTab(s, edits, raw, qa);
+  } else if (state.drawerTab === "publishing") {
+    tabBodyHtml = renderPublishingTab(s);
+  } else {
+    tabBodyHtml = renderActivityTab(s);
+  }
+
+  const mediaBadge = edits.length > 0 ? `${edits.length}` : (raw ? "Raw" : "0");
+  const masterTs = getScriptTs(s, "last_updated_at");
+  const lastSum = s.last_activity?.summary || "";
+
+  drawer.innerHTML = `
+    <div class="drawer-hdr">
+      <div class="drawer-hdr-left">
+        <button class="tw-btn tw-btn-ghost tw-btn-icon tw-btn-sm" id="drawerCloseBtn" title="Close panel (Esc)" aria-label="Close detail panel">${ICONS.x}</button>
+        <button class="tw-btn tw-btn-ghost tw-btn-icon tw-btn-sm" id="drawerPrevBtn" title="Previous script" aria-label="Previous script">${ICONS.up}</button>
+        <button class="tw-btn tw-btn-ghost tw-btn-icon tw-btn-sm" id="drawerNextBtn" title="Next script" aria-label="Next script">${ICONS.down}</button>
+        <span class="drawer-id">#${esc(s.number)}</span>
+        <h2 class="drawer-title" title="${esc(s.title)}">${esc(s.title)}</h2>
+      </div>
+      <div class="drawer-hdr-right">
+        <button class="tw-btn tw-btn-sm" id="drawerCopyBtn" title="Copy spoken script">${ICONS.copy}<span>Copy</span></button>
+        <button class="tw-btn tw-btn-sm tw-btn-primary" id="openTpBtn" title="Launch Teleprompter (T)">${ICONS.play}<span>Teleprompter</span></button>
+      </div>
+    </div>
+
+    <div class="prop-sheet">
+      <div class="prop-row">
+        <span class="prop-label">${ICONS.spark}Status</span>
+        <div class="prop-val">
+          <button type="button" class="prop-inline-btn" id="propStatusBtn">${renderStatusTag(s.status)}${ICONS.chevron}</button>
+          <span class="save-pill" id="propSaveHint"></span>
+        </div>
+      </div>
+      <div class="prop-row">
+        <span class="prop-label">${ICONS.tag}Style</span>
+        <div class="prop-val">
+          <button type="button" class="prop-inline-btn" id="propStyleBtn">${renderStyleTag(s.style)}${ICONS.chevron}</button>
+          <span class="cell-muted" style="margin-left:4px;">· ${esc(s.framework || "Standard")}</span>
+        </div>
+      </div>
+      <div class="prop-row">
+        <span class="prop-label">${ICONS.folder}Series</span>
+        <div class="prop-val"><span class="prop-val-text cell-muted" title="${esc(s.series || '')}">${esc(s.series || "None")}</span></div>
+      </div>
+      <div class="prop-row">
+        <span class="prop-label">${ICONS.clock}Length</span>
+        <div class="prop-val tabular">
+          <span>${s.word_count || 0} words · ~${s.est_seconds || 0}s</span>
+          ${raw ? `<span class="tw-tag tw-tag-blue" style="margin-left:4px;">Raw ${raw.size_mb || "?"} MB</span>` : `<span class="cell-none" style="margin-left:4px;">No raw take</span>`}
+        </div>
+      </div>
+      <div class="prop-row">
+        <span class="prop-label">${ICONS.activity}Last Updated</span>
+        <div class="prop-val">
+          <button type="button" class="prop-inline-btn" id="propLastUpdatedBtn" title="${esc(fmtFullTs(masterTs))} · Click to view Activity Log">
+            <span class="tabular prop-ts-main">${esc(fmtShortTs(masterTs))}</span>
+            <span class="prop-ts-meta">${masterTs ? `(${esc(fmtRelTs(masterTs))})` : ""}${lastSum ? ` · ${esc(lastSum)}` : ""}</span>
+          </button>
+        </div>
+      </div>
+      <div class="prop-row">
+        <span class="prop-label">${ICONS.layers}Key Phrase</span>
+        <div class="prop-val">
+          ${s.seo_phrase
+            ? `<span class="geo-pill" title="${esc(s.seo_phrase)}">${esc(s.seo_phrase)}</span><button type="button" class="tw-btn tw-btn-ghost tw-btn-icon tw-btn-sm" id="copyGeoBtn" title="Copy Key phrase" aria-label="Copy Key phrase">${ICONS.copy}</button>`
+            : `<span class="cell-none">None</span>`}
+        </div>
+      </div>
+      <div class="prop-row" style="align-items:start;">
+        <span class="prop-label" style="padding-top:5px;">${ICONS.note}Notes</span>
+        <div class="prop-val" style="align-items:flex-start;">
+          <textarea class="notes-inline" id="propNotes" rows="1" placeholder="Add production notes…">${esc(s.notes || "")}</textarea>
+          <span class="save-pill" id="notesSaveHint" style="padding-top:5px;"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="${state.drawerTab === "script"}" class="drawer-tab ${state.drawerTab === "script" ? "active" : ""}" data-dtab="script">Spoken Script</button>
+      <button type="button" role="tab" aria-selected="${state.drawerTab === "media"}" class="drawer-tab ${state.drawerTab === "media" ? "active" : ""}" data-dtab="media">Video &amp; Takes <span class="tab-count ${mediaBadge === "0" ? "is-zero" : ""}">${mediaBadge}</span></button>
+      <button type="button" role="tab" aria-selected="${state.drawerTab === "publishing"}" class="drawer-tab ${state.drawerTab === "publishing" ? "active" : ""}" data-dtab="publishing">Publishing <span class="tab-count ${platOn === 0 ? "is-zero" : ""}">${platOn}/6</span></button>
+      <button type="button" role="tab" aria-selected="${state.drawerTab === "activity"}" class="drawer-tab ${state.drawerTab === "activity" ? "active" : ""}" data-dtab="activity">Activity <span class="tab-count ${actCount === 0 ? "is-zero" : ""}">${actCount}</span></button>
+    </div>
+
+    <div class="drawer-body" id="drawerBody">${tabBodyHtml}</div>
+  `;
+
+  wireDrawerEvents(s, edits, raw, qa);
+}
+
+function renderBeatsMarkup(s, forTeleprompter = false) {
+  const b = s.beats || {};
+  const parts = [
+    ["hook", "Hook", b.hook],
+    ["value", "Value First", b.value],
+    ["cta", "Product / CTA Beat", b.cta],
+    ["close", "Close / One-Take Loop", b.close],
+  ];
+  return parts.filter(x => x[2]).map(([cls, lbl, text]) => {
+    const { spokenParas, cues } = splitSpokenAndCues(text);
+    const parasHtml = spokenParas.map(p => `<p>${fmtInline(p)}</p>`).join("");
+    const cuesHtml = cues.map(c => forTeleprompter
+      ? `<div class="tp-cue"><span class="tp-cue-badge">Stage Cue · Do Not Read</span>${esc(c)}</div>`
+      : `<div class="stage-cue"><span class="stage-cue-tag">Stage Cue</span>${esc(c)}</div>`
+    ).join("");
+    if (forTeleprompter) {
+      return `<div class="tp-beat beat-${cls}"><div class="tp-beat-lbl">${lbl}</div>${parasHtml}${cuesHtml}</div>`;
+    }
+    return `<div class="beat-sec beat-${cls}"><div class="beat-head"><span class="beat-dot"></span><span>${lbl}</span></div>${parasHtml}${cuesHtml}</div>`;
+  }).join("");
+}
+
+function renderScriptTab(s) {
+  if (state.editingBeats) {
+    const b = s.beats || {};
+    return `
+      <div class="script-toolbar">
+        <span class="sec-kicker">Edit Spoken Beats</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="tw-btn tw-btn-sm" id="cancelBeatsBtn">Cancel</button>
+          <button type="button" class="tw-btn tw-btn-sm tw-btn-primary" id="saveBeatsBtn">Save Script</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="tw-field"><label for="edOcr">0–3s On-Screen OCR Hook</label><input class="tw-input" id="edOcr" style="width:100%;" value="${esc(s.ocr_hook || '')}"></div>
+        <div class="tw-field"><label for="edSeo">Key Phrase / SEO Hook</label><input class="tw-input" id="edSeo" style="width:100%;" value="${esc(s.seo_phrase || '')}"></div>
+        <div class="tw-field"><label for="edHook">Hook</label><textarea class="tw-textarea" id="edHook" rows="3">${esc(b.hook || '')}</textarea></div>
+        <div class="tw-field"><label for="edValue">Value First</label><textarea class="tw-textarea" id="edValue" rows="4">${esc(b.value || '')}</textarea></div>
+        <div class="tw-field"><label for="edCta">Product / CTA Beat</label><textarea class="tw-textarea" id="edCta" rows="3">${esc(b.cta || '')}</textarea></div>
+        <div class="tw-field"><label for="edClose">Close / One-Take Loop</label><textarea class="tw-textarea" id="edClose" rows="3">${esc(b.close || '')}</textarea></div>
+      </div>
+    `;
+  }
+  return `
+    <div class="script-toolbar">
+      <span class="sec-kicker">Spoken Beats</span>
+      <button type="button" class="tw-btn tw-btn-ghost tw-btn-sm" id="editBeatsBtn">${ICONS.edit}<span>Edit Script</span></button>
+    </div>
+    ${s.ocr_hook ? `
+      <div class="ocr-strip">
+        <div class="ocr-strip-lbl"><span>0–3s On-Screen OCR Hook</span><span>Visual only</span></div>
+        <div>${fmtInline(s.ocr_hook)}</div>
+      </div>
+    ` : ""}
+    ${renderBeatsMarkup(s, false)}
+    ${s.plan_notes ? `<div class="plan-note-box"><strong>Plan Notes:</strong> ${esc(s.plan_notes)}</div>` : ""}
+  `;
+}
+
+function renderMediaTab(s, edits, raw, qa) {
+  if (state.playerTab === "edited" && !edits.length && raw) state.playerTab = "raw";
+  if (state.playerTab === "raw" && !raw && edits.length) state.playerTab = "edited";
+  if (state.playerTab === "qa" && !qa) state.playerTab = edits.length ? "edited" : "raw";
+  if (state.editVerIdx >= edits.length) state.editVerIdx = 0;
+
+  const activeEdit = edits[state.editVerIdx] || null;
+  let mediaHtml = `<div class="video-empty">No video attached yet.<br>Record in Teleprompter or link a take below.</div>`;
+  let activeFilePath = null;
+  let activeFileLabel = "";
+  let activeFileMeta = "";
+
+  if (state.playerTab === "edited" && activeEdit) {
+    mediaHtml = `<video controls playsinline preload="metadata" src="/media?path=${encodeURIComponent(activeEdit.path)}"></video>`;
+    activeFilePath = activeEdit.path;
+    activeFileLabel = activeEdit.filename || "Edited video";
+    activeFileMeta = `${activeEdit.size_mb || "?"} MB · ${activeEdit.gate_status || "Edited"}`;
+  } else if (state.playerTab === "raw" && raw) {
+    mediaHtml = `<video controls playsinline preload="metadata" src="/media?path=${encodeURIComponent(raw.path)}"></video>`;
+    activeFilePath = raw.path;
+    activeFileLabel = raw.filename || "Raw recording";
+    activeFileMeta = `${raw.size_mb || "?"} MB · Raw take`;
+  } else if (state.playerTab === "qa" && qa) {
+    mediaHtml = `<img src="/media?path=${encodeURIComponent(qa)}" alt="QA contact sheet">`;
+    activeFilePath = qa;
+    activeFileLabel = "QA Contact Sheet";
+    activeFileMeta = "Stills grid";
+  }
+
+  const versionsHtml = (state.playerTab === "edited" && edits.length > 1) ? `
+    <div style="margin-top:10px;">
+      <div class="sec-kicker" style="margin-bottom:6px;">Edited Versions (${edits.length})</div>
+      <div class="edit-versions">
+        ${edits.map((ev, i) => `
+          <button type="button" class="edit-ver-row ${i === state.editVerIdx ? "active" : ""}" data-edit-ver="${i}">
+            <div class="edit-ver-main">
+              <div class="edit-ver-name">${esc(ev.filename)}</div>
+              <div class="edit-ver-sub">${esc(ev.gate_status || "Edited")} · ${ev.size_mb || "?"} MB</div>
+            </div>
+            ${renderStyleTag(ev.style)}
+          </button>
+        `).join("")}
+      </div>
+    </div>
+  ` : "";
+
+  const recItems = state.recordings.slice(0, 14);
+  const recListHtml = state.recError
+    ? `<div style="padding:12px;font-size:12px;color:var(--text-muted);">Folder permission required — drag &amp; drop a file above instead.</div>`
+    : (recItems.length ? recItems.map(r => {
+        const linkedHere = r.attached_to === s.id;
+        return `
+          <div class="rec-row">
+            <div class="rec-info">
+              <div class="rec-name" title="${esc(r.name)}">${esc(r.name)}</div>
+              <div class="rec-sub">${esc(r.modified)} · ${r.size_mb} MB · ${r.attached_to ? (linkedHere ? "attached to this script" : "linked to " + esc(r.attached_to)) : "unattached"}</div>
+            </div>
+            <button type="button" class="tw-btn tw-btn-sm ${linkedHere ? "tw-btn-active" : ""}" data-attach-path="${esc(r.path)}">${linkedHere ? "Attached" : "Attach"}</button>
+          </div>
+        `;
+      }).join("") : `<div style="padding:12px;font-size:12px;color:var(--text-muted);">No .mov or .mp4 files found in your recordings folder.</div>`);
+
+  return `
+    <div class="media-subbar">
+      <div class="tw-seg" role="tablist">
+        <button type="button" class="${state.playerTab === "edited" ? "active" : ""}" data-ptab="edited">Edited${edits.length ? ` (${edits.length})` : ""}</button>
+        <button type="button" class="${state.playerTab === "raw" ? "active" : ""}" data-ptab="raw">Raw Take${raw ? " ✓" : ""}</button>
+        ${qa ? `<button type="button" class="${state.playerTab === "qa" ? "active" : ""}" data-ptab="qa">QA Stills</button>` : ""}
+      </div>
+      <div style="display:flex;gap:6px;">
+        ${raw && state.playerTab === "raw" ? `<button type="button" class="tw-btn tw-btn-sm tw-btn-ghost" id="detachRawBtn" title="Detach raw take from this script">Detach</button>` : ""}
+        ${activeFilePath ? `<button type="button" class="tw-btn tw-btn-sm" id="revealBtn">Open in Finder</button>` : ""}
+      </div>
+    </div>
+
+    <div class="video-stage">${mediaHtml}</div>
+    ${activeFilePath ? `
+      <div class="file-meta-bar">
+        <span class="file-meta-name" title="${esc(activeFilePath)}">${esc(activeFileLabel)}</span>
+        <span class="file-meta-sub">${esc(activeFileMeta)}</span>
+      </div>
+    ` : ""}
+
+    ${versionsHtml}
+
+    <div class="attach-sec">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span class="sec-kicker">Attach Raw Recording</span>
+        <button type="button" class="tw-btn tw-btn-sm" id="rescanBtn">Rescan Folder</button>
+      </div>
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-title" id="dropzoneTitle">Drop .mov or .mp4 here, or click to browse</div>
+        <div class="dropzone-sub">Automatically marks Recorded and queues for editing</div>
+        <input type="file" id="fileInput" accept="video/*" style="display:none;">
+      </div>
+      <div class="rec-list">${recListHtml}</div>
+    </div>
+  `;
+}
+
+function renderPublishingTab(s) {
+  const pub = s.publishing || {};
+  const blocks = [
+    ["YouTube Shorts Title", pub.yt_title],
+    ["YouTube AEO Description", pub.yt_description],
+    [pub.linkedin_priority ? "IG / TikTok / LinkedIn Caption" : "IG / TikTok Caption", pub.social_caption, pub.linkedin_priority],
+  ].filter(x => x[1]);
+
+  return `
+    <div class="sec-kicker">Platforms Published</div>
+    <div class="plat-grid">
+      ${PLATFORMS.map(([k, lbl]) => {
+        const on = !!(s.platforms && s.platforms[k]);
+        return `
+          <label class="plat-row ${on ? "on" : ""}" data-plat-row="${k}">
+            <span class="plat-row-left">
+              <input type="checkbox" data-plat="${k}" ${on ? "checked" : ""}>
+              <span>${lbl}</span>
+            </span>
+            <span class="plat-state ${on ? "" : "cell-none"}" style="font-size:11.5px;">${on ? "Live" : "Off"}</span>
+          </label>
+        `;
+      }).join("")}
+    </div>
+
+    <div class="sec-kicker" style="margin-bottom:8px;">Publishing Copy & Captions</div>
+    ${blocks.length ? blocks.map(([title, text, liPri]) => `
+      <div class="copy-block">
+        <div class="copy-block-hdr">
+          <span class="copy-block-title">
+            <span>${esc(title)}</span>
+            ${liPri ? `<span class="tw-tag tw-tag-blue">LinkedIn Priority</span>` : ""}
+            <span class="tabular" style="font-weight:400;color:var(--text-muted);">${text.length} chars</span>
+          </span>
+          <button type="button" class="tw-btn tw-btn-sm" data-copy-text="${esc(text)}">${ICONS.copy}<span>Copy</span></button>
+        </div>
+        <div class="copy-block-body">${esc(text)}</div>
+      </div>
+    `).join("") : `<div class="cell-muted" style="padding:12px 0;">No publishing copy attached to this script yet.</div>`}
+  `;
+}
+
+function renderActivityTab(s) {
+  const milestones = [
+    ["st_ready_to_record", "To Record", STATUS_META.ready_to_record.dot],
+    ["st_recorded",        "Recorded",  STATUS_META.recorded.dot],
+    ["latest_edit_at",     "AI Edit",   "#7C3AED"],
+    ["st_editing",         "Editing",   STATUS_META.editing.dot],
+    ["st_ready_to_post",   "Ready",     STATUS_META.ready_to_post.dot],
+    ["st_posted",          "Posted",    STATUS_META.posted.dot],
+  ];
+
+  const rawEvents = (s.activity_log || []).filter(ev => matchesDrawerActFilter(ev, state.drawerActFilter));
+  const events = state.drawerActDir === "asc" ? [...rawEvents].reverse() : rawEvents;
+
+  const filterPills = [
+    ["", "All"],
+    ["status", "Status"],
+    ["edited", "AI Edits"],
+    ["raw", "Raw"],
+    ["other", "Other"],
+  ];
+
+  return `
+    <div class="sec-kicker" style="margin-bottom:6px;">Timestamps (click to sort library)</div>
+    <div class="act-milestones">
+      ${milestones.map(([field, lbl, dot]) => {
+        const ts = getScriptTs(s, field);
+        const active = state.sortField === field;
+        const tip = ts
+          ? `${lbl}: ${fmtFullTs(ts)} (${fmtRelTs(ts)}) — click to sort scripts by ${lbl}`
+          : `No ${lbl} timestamp yet — click to sort scripts by ${lbl}`;
+        return `
+          <button type="button" class="act-mile ${active ? "is-active" : ""}" data-mile-sort="${field}" title="${esc(tip)}">
+            <span class="act-mile-lbl"><span class="rail-dot" style="background:${dot};"></span>${lbl}</span>
+            <span class="act-mile-val ${ts ? "" : "is-none"}">${ts ? esc(fmtShortTs(ts)) : "—"}</span>
+          </button>
+        `;
+      }).join("")}
+    </div>
+
+    <div class="act-toolbar">
+      <div class="tw-seg" role="tablist" aria-label="Filter script activity">
+        ${filterPills.map(([k, lbl]) => `
+          <button type="button" role="tab" aria-selected="${state.drawerActFilter === k}" class="${state.drawerActFilter === k ? "active" : ""}" data-dact-filter="${k}">${lbl}</button>
+        `).join("")}
+      </div>
+      <button type="button" class="tw-btn tw-btn-sm" id="drawerActDirBtn">${state.drawerActDir === "asc" ? "Oldest ↑" : "Newest ↓"}</button>
+    </div>
+
+    ${events.length ? `
+      <div class="act-list">
+        ${events.map(ev => {
+          const vis = eventVisual(ev);
+          return `
+            <div class="act-row">
+              <span class="act-dot" style="background:${vis.dot};"></span>
+              <div class="act-main">
+                <div class="act-head">
+                  <span class="act-sum-wrap">
+                    <span class="act-sum">${esc(ev.summary)}</span>
+                    ${vis.actorHtml}
+                  </span>
+                  <span class="act-time" title="${esc(fmtFullTs(ev.at))}">${esc(fmtShortTs(ev.at))} · ${esc(fmtRelTs(ev.at))}</span>
+                </div>
+                ${ev.detail ? `<div class="act-detail">${esc(ev.detail)}</div>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    ` : `
+      <div class="cell-muted" style="padding:18px 0;display:flex;align-items:center;gap:10px;">
+        <span>No activity events match this filter.</span>
+        ${state.drawerActFilter ? `<button type="button" class="tw-btn tw-btn-sm" id="drawerActResetBtn">Show all</button>` : ""}
+      </div>
+    `}
+  `;
+}
+
+function wireDrawerEvents(s, edits, raw, qa) {
+  document.getElementById("drawerCloseBtn").onclick = closeDrawer;
+  document.getElementById("drawerPrevBtn").onclick = () => stepRecord(-1);
+  document.getElementById("drawerNextBtn").onclick = () => stepRecord(1);
+  document.getElementById("openTpBtn").onclick = openTeleprompter;
+  document.getElementById("drawerCopyBtn").onclick = () => copySpokenScript(s);
+
+  const stBtn = document.getElementById("propStatusBtn");
+  stBtn.onclick = (e) => { e.stopPropagation(); openStatusPopover(stBtn, s.id); };
+  const syBtn = document.getElementById("propStyleBtn");
+  syBtn.onclick = (e) => { e.stopPropagation(); openStylePopover(syBtn, s.id); };
+  const luBtn = document.getElementById("propLastUpdatedBtn");
+  if (luBtn) luBtn.onclick = () => { state.drawerTab = "activity"; renderDetail(); };
+
+  const geoBtn = document.getElementById("copyGeoBtn");
+  if (geoBtn) {
+    geoBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(s.seo_phrase || "");
+        toast("Key phrase copied");
+      } catch {
+        toast("Clipboard access blocked", "err");
+      }
+    };
+  }
+
+  // Inline Notes auto-save
+  const notesEl = document.getElementById("propNotes");
+  const notesHint = document.getElementById("notesSaveHint");
+  const autoSize = () => { notesEl.style.height = "auto"; notesEl.style.height = Math.min(84, Math.max(26, notesEl.scrollHeight)) + "px"; };
+  autoSize();
+  notesEl.addEventListener("input", autoSize);
+  let lastSavedNote = s.notes || "";
+  let savingNote = false;
+  async function saveNotes() {
+    if (savingNote) return;
+    const val = notesEl.value;
+    if (val === lastSavedNote) return;
+    savingNote = true;
+    notesHint.textContent = "Saving…";
+    notesHint.classList.remove("saved");
+    try {
+      const updated = await patchScript(s.id, { notes: val }, false);
+      lastSavedNote = val;
+      if (state.selectedId === s.id) {
+        if (notesHint && notesHint.isConnected) {
+          notesHint.textContent = "Saved";
+          notesHint.classList.add("saved");
+          setTimeout(() => { if (notesHint && notesHint.isConnected && state.selectedId === s.id) notesHint.textContent = ""; }, 1800);
+        }
+        // Keep Drawer Last Updated + Activity badge live without interrupting textarea focus
+        const luBtnNow = document.getElementById("propLastUpdatedBtn");
+        if (luBtnNow && updated) {
+          const mTs = getScriptTs(updated, "last_updated_at");
+          const lSum = updated.last_activity?.summary || "";
+          luBtnNow.title = `${fmtFullTs(mTs)} · Click to view Activity Log`;
+          luBtnNow.innerHTML = `<span class="tabular prop-ts-main">${esc(fmtShortTs(mTs))}</span><span class="prop-ts-meta">${mTs ? `(${esc(fmtRelTs(mTs))})` : ""}${lSum ? ` · ${esc(lSum)}` : ""}</span>`;
+        }
+        const actTabCount = document.querySelector('[data-dtab="activity"] .tab-count');
+        if (actTabCount && updated) {
+          const nEv = (updated.activity_log || []).length;
+          actTabCount.textContent = String(nEv);
+          actTabCount.classList.toggle("is-zero", nEv === 0);
+        }
+        if (state.drawerTab === "activity" && updated) {
+          const dBody = document.getElementById("drawerBody");
+          if (dBody) {
+            dBody.innerHTML = renderActivityTab(updated);
+            wireActivityTabEvents(updated);
+          }
+        }
+      }
+      renderRail();
+      if (state.viewMode === "activity") renderActivityView();
+      else renderTable();
+    } catch (err) {
+      if (state.selectedId === s.id && notesHint && notesHint.isConnected) notesHint.textContent = "Error";
+      toast("Could not save notes: " + err.message, "err");
+    } finally {
+      savingNote = false;
+    }
+  }
+  notesEl.addEventListener("blur", saveNotes);
+  notesEl.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); notesEl.blur(); }
+  });
+
+  // Drawer tabs
+  document.querySelectorAll("[data-dtab]").forEach(btn => {
+    btn.onclick = () => {
+      state.drawerTab = btn.dataset.dtab;
+      state.editingBeats = false;
+      renderDetail();
+    };
+  });
+
+  // Script tab events
+  const editBtn = document.getElementById("editBeatsBtn");
+  if (editBtn) editBtn.onclick = () => { state.editingBeats = true; renderDetail(); };
+  const cancelBeatsBtn = document.getElementById("cancelBeatsBtn");
+  if (cancelBeatsBtn) cancelBeatsBtn.onclick = () => { state.editingBeats = false; renderDetail(); };
+  const saveBeatsBtn = document.getElementById("saveBeatsBtn");
+  if (saveBeatsBtn) {
+    saveBeatsBtn.onclick = async () => {
+      setBusy(saveBeatsBtn, true, "Saving");
+      try {
+        await patchScript(s.id, {
+          ocr_hook: document.getElementById("edOcr").value.trim(),
+          seo_phrase: document.getElementById("edSeo").value.trim(),
+          beats: {
+            hook: document.getElementById("edHook").value.trim(),
+            value: document.getElementById("edValue").value.trim(),
+            cta: document.getElementById("edCta").value.trim(),
+            close: document.getElementById("edClose").value.trim(),
+          },
+        });
+        state.editingBeats = false;
+        renderAll();
+        toast("Script beats saved");
+      } catch (err) {
+        setBusy(saveBeatsBtn, false);
+        toast("Save failed: " + err.message, "err");
+      }
+    };
+  }
+
+  // Media tab events
+  document.querySelectorAll("[data-ptab]").forEach(btn => {
+    btn.onclick = () => { state.playerTab = btn.dataset.ptab; renderDetail(); };
+  });
+  document.querySelectorAll("[data-edit-ver]").forEach(btn => {
+    btn.onclick = () => { state.editVerIdx = parseInt(btn.dataset.editVer, 10) || 0; renderDetail(); };
+  });
+
+  const revealBtn = document.getElementById("revealBtn");
+  if (revealBtn) {
+    const activePath = state.playerTab === "edited" ? edits[state.editVerIdx]?.path
+      : state.playerTab === "raw" ? raw?.path : qa;
+    revealBtn.onclick = async () => {
+      setBusy(revealBtn, true, "Opening");
+      try {
+        await api("/api/reveal", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: activePath }),
+        });
+        toast("Revealed in Finder");
+      } catch (err) {
+        toast("Finder error: " + err.message, "err");
+      } finally {
+        setBusy(revealBtn, false);
+      }
+    };
+  }
+
+  const detachBtn = document.getElementById("detachRawBtn");
+  if (detachBtn) {
+    let confirmArmed = false;
+    let confirmTimer = null;
+    detachBtn.onclick = async () => {
+      if (!confirmArmed) {
+        confirmArmed = true;
+        detachBtn.textContent = "Confirm Detach?";
+        detachBtn.classList.add("tw-btn-active");
+        confirmTimer = setTimeout(() => {
+          confirmArmed = false;
+          if (detachBtn.isConnected) {
+            detachBtn.textContent = "Detach";
+            detachBtn.classList.remove("tw-btn-active");
+          }
+        }, 3500);
+        return;
+      }
+      clearTimeout(confirmTimer);
+      setBusy(detachBtn, true, "Detaching");
+      try {
+        await patchScript(s.id, { raw_video: null });
+        const rec = await api("/api/recordings");
+        state.recordings = rec.items || [];
+        renderAll();
+        toast("Raw take detached");
+      } catch (err) {
+        setBusy(detachBtn, false);
+        toast("Detach failed: " + err.message, "err");
+      }
+    };
+  }
+
+  const rescanBtn = document.getElementById("rescanBtn");
+  if (rescanBtn) {
+    rescanBtn.onclick = async () => {
+      setBusy(rescanBtn, true, "Scanning");
+      try {
+        const rec = await api("/api/recordings");
+        state.recordings = rec.items || [];
+        state.recError = rec.error;
+        renderRail();
+        renderDetail();
+        toast(`Rescanned (${state.recordings.length} recordings)`);
+      } catch (err) {
+        setBusy(rescanBtn, false);
+        toast("Scan failed: " + err.message, "err");
+      }
+    };
+  }
+
+  document.querySelectorAll("[data-attach-path]").forEach(btn => {
+    btn.onclick = async () => {
+      setBusy(btn, true, "Linking");
+      try {
+        await attachRawPath(s.id, btn.dataset.attachPath);
+      } catch (err) {
+        setBusy(btn, false);
+        toast("Attach failed: " + err.message, "err");
+      }
+    };
+  });
+
+  const dz = document.getElementById("dropzone");
+  const fi = document.getElementById("fileInput");
+  if (dz && fi) {
+    dz.onclick = () => { if (!state.uploading) fi.click(); };
+    dz.ondragover = (e) => { e.preventDefault(); if (!state.uploading) dz.classList.add("over"); };
+    dz.ondragleave = () => dz.classList.remove("over");
+    dz.ondrop = async (e) => {
+      e.preventDefault(); dz.classList.remove("over");
+      if (!state.uploading && e.dataTransfer.files[0]) await uploadRawFile(s.id, e.dataTransfer.files[0]);
+    };
+    fi.onchange = async () => { if (!state.uploading && fi.files[0]) await uploadRawFile(s.id, fi.files[0]); };
+  }
+
+  // Publishing tab events
+  document.querySelectorAll("[data-plat]").forEach(cb => {
+    cb.onchange = async () => {
+      const key = cb.dataset.plat;
+      const lbl = PLATFORMS.find(([k]) => k === key)?.[1] || key;
+      const row = cb.closest(".plat-row");
+      const stSpan = row?.querySelector(".plat-state");
+      cb.disabled = true;
+      if (row) row.classList.add("is-busy");
+      if (stSpan) stSpan.innerHTML = `<span class="tw-spinner"></span>`;
+      try {
+        await patchScript(s.id, { platforms: { [key]: cb.checked } });
+        toast(`${lbl} ${cb.checked ? "marked live" : "turned off"}`);
+      } catch (err) {
+        cb.checked = !cb.checked;
+        if (row) row.classList.remove("is-busy");
+        if (stSpan) stSpan.textContent = cb.checked ? "Live" : "Off";
+        toast("Update failed: " + err.message, "err");
+      } finally {
+        cb.disabled = false;
+      }
+    };
+  });
+
+  document.querySelectorAll("[data-copy-text]").forEach(btn => {
+    btn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copyText);
+        const orig = btn.innerHTML;
+        btn.innerHTML = `${ICONS.check}<span>Copied</span>`;
+        toast("Copied to clipboard");
+        setTimeout(() => { btn.innerHTML = orig; }, 1400);
+      } catch {
+        toast("Clipboard access blocked", "err");
+      }
+    };
+  });
+
+  // Activity tab events
+  wireActivityTabEvents(s);
+}
+
+function wireActivityTabEvents(s) {
+  document.querySelectorAll("[data-dact-filter]").forEach(btn => {
+    btn.onclick = () => {
+      state.drawerActFilter = btn.dataset.dactFilter;
+      renderDetail();
+    };
+  });
+  const dActResetBtn = document.getElementById("drawerActResetBtn");
+  if (dActResetBtn) {
+    dActResetBtn.onclick = () => {
+      state.drawerActFilter = "";
+      renderDetail();
+    };
+  }
+  const dActDirBtn = document.getElementById("drawerActDirBtn");
+  if (dActDirBtn) {
+    dActDirBtn.onclick = () => {
+      state.drawerActDir = state.drawerActDir === "asc" ? "desc" : "asc";
+      renderDetail();
+    };
+  }
+  document.querySelectorAll("[data-mile-sort]").forEach(btn => {
+    btn.onclick = () => {
+      const f = btn.dataset.mileSort;
+      state.viewMode = "table";
+      if (state.sortField === f) state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
+      else { state.sortField = f; state.sortDir = "desc"; }
+      renderAll();
+      toast(`Sorted by ${TS_SORT_META[f]?.menuLabel || f} ${state.sortDir === "desc" ? "↓" : "↑"}`, "info");
+    };
+  });
+}
+
+async function copySpokenScript(s) {
+  const plain = Object.values(s.beats || {})
+    .filter(Boolean)
+    .map(t => splitSpokenAndCues(t).spokenParas.join("\n"))
+    .filter(Boolean)
+    .join("\n\n")
+    .replace(/\*\*/g, "");
+  try {
+    await navigator.clipboard.writeText(plain);
+    toast("Spoken script copied (without stage cues)");
+  } catch {
+    toast("Clipboard access blocked", "err");
+  }
+}
+
+/* ── Floating Popover Menus (Twenty 200px+ floating menus) ── */
+const popMenu = document.getElementById("popMenu");
+let activeMenuKind = "";
+
+function closeMenu() {
+  popMenu.classList.remove("open");
+  popMenu.innerHTML = "";
+  activeMenuKind = "";
+  document.getElementById("addFilterBtn").setAttribute("aria-expanded", "false");
+}
+
+function showMenuAt(anchorOrXY, html, kind = "") {
+  activeMenuKind = kind;
+  popMenu.innerHTML = html;
+  popMenu.classList.add("open");
+  let left = 0, top = 0;
+  if (anchorOrXY instanceof Element) {
+    const r = anchorOrXY.getBoundingClientRect();
+    left = r.left;
+    top = r.bottom + 4;
+  } else {
+    left = anchorOrXY.x;
+    top = anchorOrXY.y;
+  }
+  const mw = popMenu.offsetWidth || 220;
+  const mh = popMenu.offsetHeight || 220;
+  if (left + mw > window.innerWidth - 8) left = Math.max(8, window.innerWidth - mw - 8);
+  if (top + mh > window.innerHeight - 8) top = Math.max(8, window.innerHeight - mh - 8);
+  popMenu.style.left = left + "px";
+  popMenu.style.top = top + "px";
+}
+
+function openStatusPopover(anchor, scriptId, isBulk = false) {
+  if (!isBulk && state.busyIds.has(scriptId)) return;
+  const cur = isBulk ? "" : (state.scripts.find(x => x.id === scriptId)?.status || "");
+  const html = `
+    <div class="tw-menu-hdr"><span>${isBulk ? `Set status (${state.selectedIds.size})` : "Status"}</span></div>
+    ${STATUS_KEYS.map(k => `
+      <button type="button" class="tw-menu-row" data-pick-status="${k}">
+        <span class="tw-menu-row-left">${renderStatusTag(k)}</span>
+        <span class="tw-menu-trailing">${cur === k ? ICONS.check : ""}</span>
+      </button>
+    `).join("")}
+  `;
+  showMenuAt(anchor, html);
+  popMenu.querySelectorAll("[data-pick-status]").forEach(btn => {
+    btn.onclick = async () => {
+      const nextSt = btn.dataset.pickStatus;
+      closeMenu();
+      if (isBulk) {
+        await runBulkPatch({ status: nextSt }, `Updated ${state.selectedIds.size} scripts to ${STATUS_META[nextSt].label}`, anchor);
+      } else {
+        if (state.busyIds.has(scriptId)) return;
+        state.busyIds.add(scriptId);
+        setBusy(anchor, true, "Saving");
+        const hint = document.getElementById("propSaveHint");
+        if (hint && scriptId === state.selectedId) { hint.textContent = "Saving…"; hint.classList.remove("saved"); }
+        try {
+          await patchScript(scriptId, { status: nextSt });
+          toast(`Status → ${STATUS_META[nextSt].label}`);
+          const h2 = document.getElementById("propSaveHint");
+          if (h2 && scriptId === state.selectedId) { h2.textContent = "Saved"; h2.classList.add("saved"); setTimeout(() => { if (h2) h2.textContent = ""; }, 1600); }
+        } catch (err) {
+          setBusy(anchor, false);
+          if (hint && scriptId === state.selectedId) hint.textContent = "Error";
+          toast("Status update failed: " + err.message, "err");
+        } finally {
+          state.busyIds.delete(scriptId);
+        }
+      }
+    };
+  });
+}
+
+function openStylePopover(anchor, scriptId, isBulk = false) {
+  if (!isBulk && state.busyIds.has(scriptId)) return;
+  const cur = isBulk ? "" : (state.scripts.find(x => x.id === scriptId)?.style || "onyx");
+  const html = `
+    <div class="tw-menu-hdr"><span>${isBulk ? `Set style (${state.selectedIds.size})` : "House Style"}</span></div>
+    ${Object.keys(STYLE_META).map(k => `
+      <button type="button" class="tw-menu-row" data-pick-style="${k}">
+        <span class="tw-menu-row-left">${renderStyleTag(k)}</span>
+        <span class="tw-menu-trailing">${cur === k ? ICONS.check : ""}</span>
+      </button>
+    `).join("")}
+  `;
+  showMenuAt(anchor, html);
+  popMenu.querySelectorAll("[data-pick-style]").forEach(btn => {
+    btn.onclick = async () => {
+      const nextSy = btn.dataset.pickStyle;
+      closeMenu();
+      if (isBulk) {
+        await runBulkPatch({ style: nextSy }, `Updated ${state.selectedIds.size} scripts to ${STYLE_META[nextSy].label}`, anchor);
+      } else {
+        if (state.busyIds.has(scriptId)) return;
+        state.busyIds.add(scriptId);
+        setBusy(anchor, true, "Saving");
+        const hint = document.getElementById("propSaveHint");
+        if (hint && scriptId === state.selectedId) { hint.textContent = "Saving…"; hint.classList.remove("saved"); }
+        try {
+          await patchScript(scriptId, { style: nextSy });
+          toast(`Style → ${STYLE_META[nextSy].label}`);
+          const h2 = document.getElementById("propSaveHint");
+          if (h2 && scriptId === state.selectedId) { h2.textContent = "Saved"; h2.classList.add("saved"); setTimeout(() => { if (h2) h2.textContent = ""; }, 1600); }
+        } catch (err) {
+          setBusy(anchor, false);
+          if (hint && scriptId === state.selectedId) hint.textContent = "Error";
+          toast("Style update failed: " + err.message, "err");
+        } finally {
+          state.busyIds.delete(scriptId);
+        }
+      }
+    };
+  });
+}
+
+function openFilterFieldMenu(anchor) {
+  document.getElementById("addFilterBtn").setAttribute("aria-expanded", "true");
+  const stVal = state.filters.statuses.length === 0
+    ? ""
+    : state.filters.statuses.length === 1
+      ? (STATUS_META[state.filters.statuses[0]]?.label || state.filters.statuses[0])
+      : `${state.filters.statuses.length} selected`;
+  const fields = [
+    ["statuses", "Status (multi)", ICONS.spark, stVal],
+    ["updatedRange", "Last Updated", ICONS.clock, state.filters.updatedRange ? UPDATED_RANGES[state.filters.updatedRange]?.label : ""],
+    ["series", "Series", ICONS.folder, state.filters.series ? shortSeries(state.filters.series) : ""],
+    ["style", "House Style", ICONS.tag, state.filters.style ? STYLE_META[state.filters.style]?.label : ""],
+    ["hasRaw", "Raw Take", ICONS.video, state.filters.hasRaw ? (state.filters.hasRaw === "yes" ? "Attached" : "Missing") : ""],
+    ["hasEdit", "Edited Video", ICONS.film, state.filters.hasEdit ? (state.filters.hasEdit === "yes" ? "Has Edit" : "None") : ""],
+  ];
+  const html = `
+    <div class="tw-menu-hdr"><span>Filter by field</span></div>
+    ${fields.map(([k, lbl, ic, activeVal]) => `
+      <button type="button" class="tw-menu-row" data-filter-field="${k}">
+        <span class="tw-menu-row-left">${ic}<span>${lbl}</span></span>
+        <span class="tw-menu-trailing">${activeVal ? `<span class="tw-tag tw-tag-teal">${esc(activeVal)}</span>` : ICONS.chevRight}</span>
+      </button>
+    `).join("")}
+  `;
+  showMenuAt(anchor, html, "filter");
+  popMenu.querySelectorAll("[data-filter-field]").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openFilterValueMenu(anchor, btn.dataset.filterField);
+    };
+  });
+}
+
+function openFilterValueMenu(anchor, field) {
+  let rows = [];
+  let title = field;
+  const isMulti = field === "statuses";
+  if (field === "statuses") {
+    title = "Status (pick one or more)";
+    rows = STATUS_KEYS.map(k => ({ val: k, html: renderStatusTag(k), count: state.scripts.filter(s => s.status === k).length }));
+  } else if (field === "updatedRange") {
+    title = "Last Updated";
+    rows = Object.entries(UPDATED_RANGES).map(([k, cfg]) => ({
+      val: k,
+      html: `<span>${esc(cfg.label)}</span>`,
+      count: state.scripts.filter(s => isWithinHours(getScriptTs(s, "last_updated_at"), cfg.hours)).length,
+    }));
+  } else if (field === "style") {
+    title = "House Style";
+    rows = Object.keys(STYLE_META).map(k => ({ val: k, html: renderStyleTag(k), count: state.scripts.filter(s => (s.style || "onyx") === k).length }));
+  } else if (field === "series") {
+    title = "Series";
+    const seriesList = [...new Set(state.scripts.map(s => s.series).filter(Boolean))];
+    rows = seriesList.map(ser => ({ val: ser, html: `<span>${esc(shortSeries(ser))}</span>`, count: state.scripts.filter(s => s.series === ser).length }));
+  } else if (field === "hasRaw") {
+    title = "Raw Take";
+    rows = [
+      { val: "yes", html: `<span>Has Raw Take</span>`, count: state.scripts.filter(s => s.raw_video?.path).length },
+      { val: "no", html: `<span>Missing Raw Take</span>`, count: state.scripts.filter(s => !s.raw_video?.path).length },
+    ];
+  } else if (field === "hasEdit") {
+    title = "Edited Video";
+    rows = [
+      { val: "yes", html: `<span>Has Edited Video</span>`, count: state.scripts.filter(s => (s.edited_videos || []).length > 0).length },
+      { val: "no", html: `<span>No Edit Yet</span>`, count: state.scripts.filter(s => (s.edited_videos || []).length === 0).length },
+    ];
+  }
+
+  const cur = state.filters[field];
+  const hasCur = isMulti ? (cur.length > 0) : Boolean(cur);
+  const html = `
+    <div class="tw-menu-hdr">
+      <span>${esc(title)}</span>
+      <button type="button" class="tw-btn tw-btn-ghost tw-btn-sm" id="filterBackBtn" style="height:20px;padding:0 5px;">← Back</button>
+    </div>
+    ${rows.map(r => {
+      const checked = isMulti ? cur.includes(r.val) : (cur === r.val);
+      return `
+        <button type="button" class="tw-menu-row" data-filter-val="${esc(r.val)}">
+          <span class="tw-menu-row-left">${r.html}</span>
+          <span class="tw-menu-trailing">${checked ? ICONS.check : `<span class="${r.count === 0 ? "quiet-zero" : ""}">${r.count}</span>`}</span>
+        </button>`;
+    }).join("")}
+    ${hasCur ? `<div class="tw-menu-sep"></div><button type="button" class="tw-menu-row" data-filter-val=""><span class="tw-menu-row-left"><span>Clear ${esc(isMulti ? "Status" : title)}</span></span></button>` : ""}
+  `;
+  showMenuAt(anchor, html, "filter");
+  const back = document.getElementById("filterBackBtn");
+  if (back) back.onclick = (e) => { e.stopPropagation(); openFilterFieldMenu(anchor); };
+  popMenu.querySelectorAll("[data-filter-val]").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const val = btn.dataset.filterVal;
+      if (isMulti) {
+        if (!val) {
+          state.filters.statuses = [];
+          closeMenu();
+          renderAll();
+          return;
+        }
+        toggleStatusFilter(val, true);
+        renderAll();
+        openFilterValueMenu(anchor, "statuses");
+      } else {
+        state.filters[field] = state.filters[field] === val ? "" : val;
+        closeMenu();
+        renderAll();
+      }
+    };
+  });
+}
+
+function openSortMenu(anchor) {
+  const generalOpts = [
+    ["last_updated_at", "desc", "Last Updated (Newest)"],
+    ["last_updated_at", "asc",  "Last Updated (Oldest)"],
+    ["number", "asc",           "Script # (Asc)"],
+    ["number", "desc",          "Script # (Desc)"],
+    ["status", "asc",           "Pipeline Status"],
+    ["title", "asc",            "Title (A–Z)"],
+    ["est_seconds", "asc",      "Length (Shortest)"],
+    ["est_seconds", "desc",     "Length (Longest)"],
+  ];
+  const tsOpts = [
+    ["latest_edit_at",        "AI Edit Updated"],
+    ["created_at",            "Created Date"],
+    ["st_ready_to_record",    "To Record Date"],
+    ["st_recorded",           "Recorded Date"],
+    ["st_editing",            "Editing Started Date"],
+    ["st_ready_to_post",      "Ready to Post Date"],
+    ["st_posted",             "Posted Date"],
+    ["st_draft",              "Draft Date"],
+    ["last_status_change_at", "Last Status Change"],
+  ];
+  const html = `
+    <div class="tw-menu-hdr"><span>Sort records</span></div>
+    ${generalOpts.map(([f, d, lbl]) => {
+      const active = state.sortField === f && state.sortDir === d;
+      return `
+        <button type="button" class="tw-menu-row" data-sort-opt="${f}:${d}">
+          <span class="tw-menu-row-left"><span>${lbl}</span></span>
+          <span class="tw-menu-trailing">${active ? ICONS.check : ""}</span>
+        </button>`;
+    }).join("")}
+    <div class="tw-menu-sep"></div>
+    <div class="tw-menu-hdr"><span>By Activity Timestamp</span></div>
+    ${tsOpts.map(([f, lbl]) => {
+      const active = state.sortField === f;
+      const nextDir = active ? (state.sortDir === "desc" ? "asc" : "desc") : "desc";
+      const trail = active ? `<span>${state.sortDir === "desc" ? "Newest ↓" : "Oldest ↑"}</span>${ICONS.check}` : "";
+      return `
+        <button type="button" class="tw-menu-row" data-sort-opt="${f}:${nextDir}">
+          <span class="tw-menu-row-left">${ICONS.clock}<span>${lbl}</span></span>
+          <span class="tw-menu-trailing">${trail}</span>
+        </button>`;
+    }).join("")}
+  `;
+  showMenuAt(anchor, html, "sort");
+  popMenu.querySelectorAll("[data-sort-opt]").forEach(btn => {
+    btn.onclick = () => {
+      const [f, d] = btn.dataset.sortOpt.split(":");
+      state.sortField = f;
+      state.sortDir = d;
+      closeMenu();
+      renderAll();
+    };
+  });
+}
+
+function openRowContextMenu(x, y, sid) {
+  const s = state.scripts.find(k => k.id === sid);
+  if (!s) return;
+  const html = `
+    <div class="tw-menu-hdr"><span>#${esc(s.number)} · ${esc(s.title)}</span></div>
+    <button type="button" class="tw-menu-row" data-ctx="open"><span class="tw-menu-row-left">${ICONS.note}<span>Open Details</span></span></button>
+    <button type="button" class="tw-menu-row" data-ctx="activity"><span class="tw-menu-row-left">${ICONS.activity}<span>View Activity Log</span></span></button>
+    <button type="button" class="tw-menu-row" data-ctx="tp"><span class="tw-menu-row-left">${ICONS.play}<span>Launch Teleprompter</span></span><span class="tw-menu-trailing"><span class="tw-kbd">T</span></span></button>
+    <button type="button" class="tw-menu-row" data-ctx="copy"><span class="tw-menu-row-left">${ICONS.copy}<span>Copy Spoken Script</span></span></button>
+    <div class="tw-menu-sep"></div>
+    <button type="button" class="tw-menu-row" data-ctx="recorded"><span class="tw-menu-row-left">${renderStatusTag("recorded")}</span></button>
+    <button type="button" class="tw-menu-row" data-ctx="ready"><span class="tw-menu-row-left">${renderStatusTag("ready_to_post")}</span></button>
+    <button type="button" class="tw-menu-row" data-ctx="attachLatest"><span class="tw-menu-row-left">${ICONS.video}<span>Attach Latest Take</span></span></button>
+  `;
+  showMenuAt({ x, y }, html);
+  popMenu.querySelectorAll("[data-ctx]").forEach(btn => {
+    btn.onclick = async () => {
+      const act = btn.dataset.ctx;
+      closeMenu();
+      if (act === "open") openRecord(sid, "script");
+      else if (act === "activity") openRecord(sid, "activity");
+      else if (act === "tp") { state.selectedId = sid; renderAll(); openTeleprompter(); }
+      else if (act === "copy") copySpokenScript(s);
+      else if (act === "recorded" || act === "ready" || act === "attachLatest") {
+        if (state.busyIds.has(sid)) return;
+        state.busyIds.add(sid);
+        const rowEl = document.querySelector(`tr[data-row-id="${CSS.escape(sid)}"]`);
+        if (rowEl) rowEl.classList.add("is-busy");
+        try {
+          if (act === "recorded") { await patchScript(sid, { status: "recorded" }); toast(`#${s.number} → Recorded`); }
+          else if (act === "ready") { await patchScript(sid, { status: "ready_to_post" }); toast(`#${s.number} → Ready`); }
+          else if (act === "attachLatest") { await attachLatestToScript(sid); }
+        } catch (err) {
+          toast("Action failed: " + err.message, "err");
+        } finally {
+          state.busyIds.delete(sid);
+          if (rowEl && rowEl.isConnected) rowEl.classList.remove("is-busy");
+        }
+      }
+    };
+  });
+}
+
+/* ── API Mutations ── */
+async function patchScript(id, payload, fullRender = true) {
+  const updated = await api(`/api/scripts/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const i = state.scripts.findIndex(x => x.id === id);
+  if (i >= 0) state.scripts[i] = updated;
+  if (fullRender) renderAll();
+  return updated;
+}
+
+async function runBulkPatch(payload, successMsg, triggerBtn = null) {
+  const ids = [...state.selectedIds];
+  if (!ids.length) return;
+  const stBtn = document.getElementById("bulkStatusBtn");
+  const syBtn = document.getElementById("bulkStyleBtn");
+  const clBtn = document.getElementById("bulkClearBtn");
+  const activeBtn = triggerBtn || stBtn;
+  setBusy(activeBtn, true, "Updating");
+  [stBtn, syBtn, clBtn].forEach(b => { if (b && b !== activeBtn) b.disabled = true; });
+  try {
+    for (const id of ids) {
+      await patchScript(id, payload, false);
+    }
+    state.selectedIds.clear();
+    toast(successMsg);
+  } catch (err) {
+    toast("Bulk update failed: " + err.message, "err");
+  } finally {
+    setBusy(activeBtn, false);
+    [stBtn, syBtn, clBtn].forEach(b => { if (b) b.disabled = false; });
+    renderAll();
+  }
+}
+
+async function attachRawPath(id, filePath) {
+  const updated = await api(`/api/scripts/${encodeURIComponent(id)}/attach-raw`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path: filePath }),
+  });
+  const i = state.scripts.findIndex(x => x.id === id);
+  if (i >= 0) state.scripts[i] = updated;
+  const rec = await api("/api/recordings");
+  state.recordings = rec.items || [];
+  state.playerTab = "raw";
+  renderAll();
+  toast("Raw take attached & queued for editing");
+  return updated;
+}
+
+async function attachLatestToScript(id) {
+  const rec = await api("/api/recordings");
+  state.recordings = rec.items || [];
+  const latest = state.recordings.find(r => !r.attached_to) || state.recordings[0];
+  if (!latest) {
+    toast("No recordings found in your recordings folder", "err");
+    return false;
+  }
+  await attachRawPath(id, latest.path);
+  return latest;
+}
+
+async function uploadRawFile(id, file) {
+  if (state.uploading) return;
+  state.uploading = true;
+  const dz = document.getElementById("dropzone");
+  const fi = document.getElementById("fileInput");
+  const titleEl = document.getElementById("dropzoneTitle");
+  if (dz) dz.classList.add("is-busy");
+  if (titleEl) titleEl.innerHTML = `<span class="tw-spinner" style="margin-right:6px;"></span>Uploading ${esc(file.name)}…`;
+  try {
+    const updated = await api(`/api/scripts/${encodeURIComponent(id)}/upload-raw`, {
+      method: "POST",
+      headers: { "X-Filename": encodeURIComponent(file.name) },
+      body: file,
+    });
+    const i = state.scripts.findIndex(x => x.id === id);
+    if (i >= 0) state.scripts[i] = updated;
+    state.playerTab = "raw";
+    renderAll();
+    toast(`Uploaded ${file.name} & queued`);
+  } catch (err) {
+    if (titleEl) titleEl.textContent = "Drop .mov or .mp4 here, or click to browse";
+    toast("Upload failed: " + err.message, "err");
+  } finally {
+    state.uploading = false;
+    if (dz && dz.isConnected) dz.classList.remove("is-busy");
+    if (fi && fi.isConnected) fi.value = "";
+  }
+}
+
+async function loadAll(showToast = false) {
+  const btn = document.getElementById("refreshBtn");
+  if (showToast) setBusy(btn, true);
+  try {
+    const [lib, rec] = await Promise.all([api("/api/library"), api("/api/recordings")]);
+    state.scripts = lib.scripts || [];
+    state.recordings = rec.items || [];
+    state.recError = rec.error;
+    state.loadError = null;
+    state.loading = false;
+    renderAll();
+    if (showToast) toast(`Refreshed · ${state.scripts.length} scripts`);
+  } catch (err) {
+    state.loading = false;
+    state.loadError = err.message || "Network error";
+    if (state.viewMode === "activity") renderActivityView();
+    else renderTable();
+    toast("Failed to load library: " + err.message, "err");
+  } finally {
+    if (showToast) setBusy(btn, false);
+  }
+}
+
+/* ── One-Take Teleprompter ── */
+function syncTpEyeLinePadding() {
+  const ov = document.getElementById("tpOverlay");
+  const stage = document.getElementById("tpStage");
+  const guide = document.getElementById("tpGuide");
+  const body = document.getElementById("tpBody");
+  if (!ov || !ov.classList.contains("open") || !stage || !guide || !body) return;
+
+  const rect = stage.getBoundingClientRect();
+  if (rect.height <= 0) return;
+
+  // Keep EYE LINE band right below the webcam/topbar across every viewport height & browser zoom
+  const guideOffset = Math.round(Math.min(108, Math.max(24, rect.height * 0.12)));
+  const lineHeight = 28 * state.tpScale * 1.5;
+  const guideHeight = Math.round(Math.min(Math.max(68, lineHeight + 24), Math.max(76, rect.height * 0.38)));
+
+  guide.style.top = (rect.top + guideOffset) + "px";
+  guide.style.height = guideHeight + "px";
+
+  // Top padding starts line 1 right at the EYE LINE; bottom padding gives full runway so the very
+  // last line scrolls all the way up into (and cleanly past) the EYE LINE at any zoom level.
+  body.style.paddingTop = guideOffset + "px";
+  body.style.paddingBottom = Math.max(200, Math.round(rect.height - guideOffset)) + "px";
+}
+
+function applyTpPrefs() {
+  document.documentElement.style.setProperty("--tp-scale", state.tpScale.toFixed(2));
+  localStorage.setItem("shorts_studio_tp_scale", state.tpScale.toFixed(2));
+  localStorage.setItem("shorts_studio_tp_guide", state.tpGuide ? "1" : "0");
+  document.getElementById("tpScaleVal").textContent = Math.round(state.tpScale * 100) + "%";
+  const ov = document.getElementById("tpOverlay");
+  ov.classList.toggle("show-guide", state.tpGuide);
+  ov.classList.toggle("is-mirror", state.tpMirror);
+  ov.classList.toggle("tp-light", state.tpLight);
+  document.getElementById("tpGuideBtn").classList.toggle("on", state.tpGuide);
+  document.getElementById("tpMirrorBtn").classList.toggle("on", state.tpMirror);
+  document.getElementById("tpThemeBtn").classList.toggle("on", state.tpLight);
+  requestAnimationFrame(syncTpEyeLinePadding);
+}
+applyTpPrefs();
+
+if (typeof ResizeObserver !== "undefined") {
+  new ResizeObserver(() => syncTpEyeLinePadding()).observe(document.getElementById("tpStage"));
+}
+window.addEventListener("resize", syncTpEyeLinePadding);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", syncTpEyeLinePadding);
+}
+
+function ensureTeleprompterScript() {
+  let s = currentScript();
+  if (!s) {
+    const list = filteredScripts();
+    s = list.find(x => x.status === "ready_to_record") || list[0] || state.scripts[0] || null;
+    if (s) {
+      state.selectedId = s.id;
+      renderTable();
+      renderDetail();
+    }
+  }
+  return s;
+}
+
+function openTeleprompter() {
+  const s = ensureTeleprompterScript();
+  if (!s) { toast("No script available to prompt", "err"); return; }
+  const list = filteredScripts();
+  const idx = Math.max(0, list.findIndex(x => x.id === s.id));
+  document.getElementById("tpCounter").textContent = `${idx + 1} / ${Math.max(1, list.length)}`;
+  document.getElementById("tpTitle").textContent = `#${s.number} · ${s.title}`;
+  document.getElementById("tpMeta").textContent = `${s.word_count || 0} words · ~${s.est_seconds || 0}s · ${STYLE_META[s.style]?.label || s.style}`;
+
+  const ocrHtml = s.ocr_hook
+    ? `<div class="tp-ocr-whisper"><strong>0–3s On-Screen (Visual Only)</strong>${fmtInline(s.ocr_hook)}</div>`
+    : "";
+  document.getElementById("tpBody").innerHTML = ocrHtml + renderBeatsMarkup(s, true);
+  document.getElementById("tpStage").scrollTop = 0;
+
+  const latest = state.recordings.find(r => !r.attached_to) || state.recordings[0];
+  document.getElementById("tpLatestHint").textContent = latest
+    ? `Latest: ${latest.name} (${latest.size_mb} MB)`
+    : "No new takes in folder";
+
+  const tpStage = document.getElementById("tpStage");
+  document.getElementById("tpOverlay").classList.add("open");
+  syncTpEyeLinePadding();
+  requestAnimationFrame(() => {
+    syncTpEyeLinePadding();
+    tpStage.scrollTop = 0;
+    tpStage.focus({ preventScroll: true });
+  });
+}
+
+function closeTeleprompter() {
+  document.getElementById("tpOverlay").classList.remove("open");
+}
+
+function stepTpScript(delta) {
+  const list = filteredScripts();
+  if (!list.length) return;
+  const idx = list.findIndex(x => x.id === state.selectedId);
+  const next = list[(idx + delta + list.length) % list.length];
+  state.selectedId = next.id;
+  renderTable();
+  renderDetail();
+  openTeleprompter();
+}
+
+async function tpMarkRecordedAndNext() {
+  if (state.tpBusy) return;
+  const s = currentScript(); if (!s) return;
+  state.tpBusy = true;
+  const btn = document.getElementById("tpMarkNextBtn");
+  const other = document.getElementById("tpAttachLatestBtn");
+  setBusy(btn, true, "Saving");
+  if (other) other.disabled = true;
+  try {
+    const listBefore = filteredScripts();
+    const curIdx = listBefore.findIndex(x => x.id === s.id);
+    const nextCandidate = listBefore[curIdx + 1] || listBefore[0];
+    await patchScript(s.id, { status: "recorded" });
+    toast(`#${s.number} marked Recorded`);
+    if (nextCandidate && nextCandidate.id !== s.id) {
+      state.selectedId = nextCandidate.id;
+      renderTable(); renderDetail(); openTeleprompter();
+    } else {
+      closeTeleprompter();
+    }
+  } catch (err) {
+    toast("Update failed: " + err.message, "err");
+  } finally {
+    state.tpBusy = false;
+    setBusy(btn, false);
+    if (other) other.disabled = false;
+  }
+}
+
+async function tpAttachLatestAndNext() {
+  if (state.tpBusy) return;
+  const s = currentScript(); if (!s) return;
+  state.tpBusy = true;
+  const btn = document.getElementById("tpAttachLatestBtn");
+  const other = document.getElementById("tpMarkNextBtn");
+  setBusy(btn, true, "Linking");
+  if (other) other.disabled = true;
+  try {
+    const listBefore = filteredScripts();
+    const curIdx = listBefore.findIndex(x => x.id === s.id);
+    const nextCandidate = listBefore[curIdx + 1] || listBefore[0];
+    const attached = await attachLatestToScript(s.id);
+    if (attached) {
+      if (nextCandidate && nextCandidate.id !== s.id) {
+        state.selectedId = nextCandidate.id;
+        renderTable(); renderDetail(); openTeleprompter();
+      } else {
+        openTeleprompter();
+      }
+    }
+  } catch (err) {
+    toast("Attach failed: " + err.message, "err");
+  } finally {
+    state.tpBusy = false;
+    setBusy(btn, false);
+    if (other) other.disabled = false;
+  }
+}
+
+document.getElementById("tpClose").onclick = closeTeleprompter;
+document.getElementById("tpPrev").onclick = () => stepTpScript(-1);
+document.getElementById("tpNext").onclick = () => stepTpScript(1);
+document.getElementById("tpFontUp").onclick = () => { state.tpScale = Math.min(2.4, +(state.tpScale + 0.1).toFixed(2)); applyTpPrefs(); };
+document.getElementById("tpFontDown").onclick = () => { state.tpScale = Math.max(0.65, +(state.tpScale - 0.1).toFixed(2)); applyTpPrefs(); };
+document.getElementById("tpGuideBtn").onclick = () => { state.tpGuide = !state.tpGuide; applyTpPrefs(); };
+document.getElementById("tpMirrorBtn").onclick = () => { state.tpMirror = !state.tpMirror; applyTpPrefs(); };
+document.getElementById("tpThemeBtn").onclick = () => { state.tpLight = !state.tpLight; applyTpPrefs(); };
+document.getElementById("tpMarkNextBtn").onclick = tpMarkRecordedAndNext;
+document.getElementById("tpAttachLatestBtn").onclick = tpAttachLatestAndNext;
+
+/* ── Topbar, Filters, Sorting, Rail, Resizer, Modal ── */
+function syncThemeBtn() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const btn = document.getElementById("themeBtn");
+  btn.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+  btn.title = isDark ? "Switch to Light mode" : "Switch to Dark mode";
+}
+syncThemeBtn();
+document.getElementById("themeBtn").onclick = () => {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("shorts_studio_theme", next);
+  syncThemeBtn();
+};
+
+const leftRail = document.getElementById("leftRail");
+leftRail.classList.toggle("collapsed", state.railCollapsed);
+document.getElementById("railToggleBtn").onclick = () => {
+  state.railCollapsed = !state.railCollapsed;
+  leftRail.classList.toggle("collapsed", state.railCollapsed);
+  localStorage.setItem("shorts_studio_rail_collapsed", state.railCollapsed ? "1" : "0");
+};
+
+document.getElementById("refreshBtn").onclick = () => loadAll(true);
+document.getElementById("topTpBtn").onclick = openTeleprompter;
+
+const searchInput = document.getElementById("searchInput");
+const searchWrap = document.getElementById("searchWrap");
+searchInput.oninput = (e) => {
+  state.search = e.target.value;
+  searchWrap.classList.toggle("has-val", state.search.length > 0);
+  renderFilterChips();
+  if (state.viewMode === "activity") renderActivityView();
+  else renderTable();
+};
+document.getElementById("searchClearBtn").onclick = () => {
+  state.search = "";
+  searchInput.value = "";
+  searchWrap.classList.remove("has-val");
+  renderFilterChips();
+  if (state.viewMode === "activity") renderActivityView();
+  else renderTable();
+  searchInput.focus();
+};
+
+document.querySelectorAll("#viewModeSeg [data-vmode]").forEach(btn => {
+  btn.onclick = () => setViewMode(btn.dataset.vmode);
+});
+document.querySelectorAll("#actTypeSeg [data-atype]").forEach(btn => {
+  btn.onclick = () => {
+    state.feedActType = btn.dataset.atype;
+    renderActivityView();
+  };
+});
+document.getElementById("actDirBtn").onclick = () => {
+  state.feedActDir = state.feedActDir === "asc" ? "desc" : "asc";
+  renderActivityView();
+};
+
+document.getElementById("addFilterBtn").onclick = (e) => {
+  e.stopPropagation();
+  if (popMenu.classList.contains("open") && activeMenuKind === "filter") { closeMenu(); return; }
+  openFilterFieldMenu(e.currentTarget);
+};
+document.getElementById("resetFiltersBtn").onclick = resetFilters;
+document.getElementById("sortMenuBtn").onclick = (e) => {
+  e.stopPropagation();
+  if (popMenu.classList.contains("open") && activeMenuKind === "sort") { closeMenu(); return; }
+  openSortMenu(e.currentTarget);
+};
+
+document.querySelectorAll("thead th.sortable").forEach(th => {
+  th.onclick = () => {
+    const f = th.dataset.sort;
+    if (f === "ts_col") {
+      if (isTsSortField(state.sortField)) {
+        state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
+      } else {
+        state.sortField = "last_updated_at";
+        state.sortDir = "desc";
+      }
+    } else if (state.sortField === f) {
+      state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+    } else {
+      state.sortField = f;
+      state.sortDir = "asc";
+    }
+    renderRail();
+    renderFilterChips();
+    renderSortIndicators();
+    renderTable();
+    document.querySelectorAll("[data-mile-sort]").forEach(b => {
+      b.classList.toggle("is-active", b.dataset.mileSort === state.sortField);
+    });
+  };
+});
+
+document.getElementById("selectAllChk").onchange = (e) => {
+  const list = filteredScripts();
+  if (e.target.checked) list.forEach(s => state.selectedIds.add(s.id));
+  else list.forEach(s => state.selectedIds.delete(s.id));
+  updateBulkBar();
+  renderTable();
+};
+document.getElementById("bulkStatusBtn").onclick = (e) => { e.stopPropagation(); openStatusPopover(e.currentTarget, "", true); };
+document.getElementById("bulkStyleBtn").onclick = (e) => { e.stopPropagation(); openStylePopover(e.currentTarget, "", true); };
+document.getElementById("bulkClearBtn").onclick = () => { state.selectedIds.clear(); updateBulkBar(); renderTable(); };
+
+document.addEventListener("click", (e) => {
+  if (popMenu.classList.contains("open") && !e.target.closest("#popMenu")) closeMenu();
+});
+
+// Resizable Right Drawer
+(() => {
+  const resizer = document.getElementById("drawerResizer");
+  const drawer = document.getElementById("detailDrawer");
+  let dragging = false;
+  resizer.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    dragging = true;
+    resizer.classList.add("dragging");
+    document.body.style.cursor = "col-resize";
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    const w = Math.min(760, Math.max(430, window.innerWidth - e.clientX));
+    drawer.style.width = w + "px";
+  });
+  window.addEventListener("mouseup", () => {
+    if (!dragging) return;
+    dragging = false;
+    resizer.classList.remove("dragging");
+    document.body.style.cursor = "";
+  });
+})();
+
+// New Script Modal
+const newModal = document.getElementById("newModal");
+function openNewModal() {
+  document.getElementById("nsTitleErr").classList.remove("show");
+  newModal.classList.add("open");
+  setTimeout(() => document.getElementById("nsTitle").focus(), 40);
+}
+function closeNewModal() { newModal.classList.remove("open"); }
+document.getElementById("newScriptBtn").onclick = openNewModal;
+document.getElementById("nsCancel").onclick = closeNewModal;
+document.getElementById("nsCloseX").onclick = closeNewModal;
+newModal.onclick = (e) => { if (e.target === newModal) closeNewModal(); };
+
+document.getElementById("nsSave").onclick = async () => {
+  const titleEl = document.getElementById("nsTitle");
+  const title = titleEl.value.trim();
+  const errEl = document.getElementById("nsTitleErr");
+  if (!title) {
+    errEl.classList.add("show");
+    titleEl.focus();
+    return;
+  }
+  errEl.classList.remove("show");
+  const btn = document.getElementById("nsSave");
+  setBusy(btn, true, "Creating");
+  try {
+    const created = await api("/api/scripts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title,
+        topic: title,
+        series: document.getElementById("nsSeries").value.trim(),
+        style: document.getElementById("nsStyle").value,
+        seo_phrase: document.getElementById("nsSeo").value.trim(),
+        ocr_hook: document.getElementById("nsOcr").value.trim(),
+        beats: {
+          hook: document.getElementById("nsHook").value.trim(),
+          value: document.getElementById("nsValue").value.trim(),
+          cta: document.getElementById("nsCta").value.trim(),
+          close: document.getElementById("nsClose").value.trim(),
+        },
+      }),
+    });
+    state.scripts.unshift(created);
+    state.selectedId = created.id;
+    state.drawerTab = "script";
+    closeNewModal();
+    ["nsTitle","nsSeo","nsOcr","nsHook","nsValue","nsCta","nsClose"].forEach(id => document.getElementById(id).value = "");
+    renderAll();
+    toast(`Created #${created.number} · ${created.title}`);
+  } catch (err) {
+    toast("Create failed: " + err.message, "err");
+  } finally {
+    setBusy(btn, false);
+  }
+};
+
+/* ── Global Keyboard Shortcuts ── */
+document.addEventListener("keydown", (e) => {
+  const inField = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "");
+  const tpOpen = document.getElementById("tpOverlay").classList.contains("open");
+  const modalOpen = newModal.classList.contains("open");
+
+  if (e.key === "Escape") {
+    if (popMenu.classList.contains("open")) { closeMenu(); return; }
+    if (tpOpen) { closeTeleprompter(); return; }
+    if (modalOpen) { closeNewModal(); return; }
+    if (state.selectedIds.size > 0) { state.selectedIds.clear(); updateBulkBar(); renderTable(); return; }
+    if (state.selectedId) { closeDrawer(); return; }
+    return;
+  }
+
+  if (tpOpen) {
+    const tpStage = document.getElementById("tpStage");
+    const lineStep = Math.round(28 * state.tpScale * 1.5);
+    if (e.key === "ArrowLeft") { e.preventDefault(); stepTpScript(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); stepTpScript(1); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); tpStage.scrollBy({ top: lineStep, behavior: "smooth" }); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); tpStage.scrollBy({ top: -lineStep, behavior: "smooth" }); }
+    else if (e.key === " " || e.key === "PageDown") { e.preventDefault(); tpStage.scrollBy({ top: Math.round(lineStep * 3), behavior: "smooth" }); }
+    else if (e.key === "PageUp") { e.preventDefault(); tpStage.scrollBy({ top: -Math.round(lineStep * 3), behavior: "smooth" }); }
+    else if (e.key === "Home") { e.preventDefault(); tpStage.scrollTo({ top: 0, behavior: "smooth" }); }
+    else if (e.key === "+" || e.key === "=") { e.preventDefault(); state.tpScale = Math.min(2.4, +(state.tpScale + 0.1).toFixed(2)); applyTpPrefs(); }
+    else if (e.key === "-" || e.key === "_") { e.preventDefault(); state.tpScale = Math.max(0.65, +(state.tpScale - 0.1).toFixed(2)); applyTpPrefs(); }
+    else if (e.key.toLowerCase() === "g") { e.preventDefault(); state.tpGuide = !state.tpGuide; applyTpPrefs(); }
+    else if (e.key.toLowerCase() === "m") { e.preventDefault(); state.tpMirror = !state.tpMirror; applyTpPrefs(); }
+    else if (e.key.toLowerCase() === "r") { e.preventDefault(); tpMarkRecordedAndNext(); }
+    else if (e.key.toLowerCase() === "a") { e.preventDefault(); tpAttachLatestAndNext(); }
+    return;
+  }
+
+  if (inField || modalOpen) return;
+
+  if (e.key === "/") {
+    e.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+  } else if (e.key.toLowerCase() === "t") {
+    e.preventDefault();
+    openTeleprompter();
+  } else if (e.key === "[") {
+    e.preventDefault();
+    document.getElementById("railToggleBtn").click();
+  } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a" && state.viewMode === "table") {
+    e.preventDefault();
+    filteredScripts().forEach(s => state.selectedIds.add(s.id));
+    updateBulkBar();
+    renderTable();
+  }
+});
+
+renderSkeleton();
+loadAll(false);
+</script>
+</body>
+</html>

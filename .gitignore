@@ -1,0 +1,20 @@
+# Local runtime data & recordings
+data/
+recordings/
+renders/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak*
+*.log
+.vscode/
+.idea/
